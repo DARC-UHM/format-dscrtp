@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "format-dscrtp"
+abstract: "Process for formatting VARS annotations for final submission to DSCRTP."
+version: 1.0.0
+date-released: 2026-12-04
+authors:
+  - family-names: Godfrey
+    given-names: Robert
+    affiliation: "Deep-sea Animal Research Center, University of Hawaiʻi at Mānoa"
+    orcid: "https://orcid.org/0009-0008-2250-3270"
+  - family-names: Bingo
+    given-names: Sarah
+    affiliation: "Deep-sea Animal Research Center, University of Hawaiʻi at Mānoa"
+    orcid: "https://orcid.org/0009-0001-4129-2754"
+repository-code: "https://github.com/DARC-UHM/format-dscrtp"
+license: BSD-3-Clause
