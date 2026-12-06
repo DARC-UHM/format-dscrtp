@@ -198,3 +198,12 @@ class TestFunctions:
                              warning_messages=warnings)
         assert sample_records_for_associates[18][ASSOCIATED_TAXA] == 'Ophiacanthidae'
         assert 'greater than 5 minutes' in warnings[4][3]
+
+    def test_find_dive_row(self):
+        dive_info = [['Hercules 1121766', 'a'], ['Deep Discoverer 15040201', 'b']]
+        assert find_dive_row(dive_name='Deep Discoverer 15040201', dive_info=dive_info) == ['Deep Discoverer 15040201', 'b']
+
+    def test_find_dive_row_not_found(self):
+        # blank lines in Dives.csv must not match (an empty name is a substring of every dive name)
+        dive_info = [[], [''], ['', 'x'], ['Hercules 1121766', 'a']]
+        assert find_dive_row(dive_name='Hercules 9999999', dive_info=dive_info) is None

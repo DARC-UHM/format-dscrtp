@@ -101,6 +101,18 @@ def extract_uuid(json_object: Dict) -> str:
     return json_object['observation_uuid']
 
 
+def find_dive_row(dive_name: str, dive_info: list) -> Optional[list]:
+    """
+    Finds a dive's row in Dives.csv. A row matches if its dive name contains the given dive name or is contained in it.
+    Blank rows never match.
+
+    :param str dive_name: The dive name from the list of sequence names, e.g. 'Hercules 1121766'.
+    :param list dive_info: The rows of Dives.csv (without the header row).
+    :return list: The matching row, or None if no row matches.
+    """
+    return next((row for row in dive_info if row and row[0] and (row[0] in dive_name or dive_name in row[0])), None)
+
+
 def add_meters(accuracy: str) -> str:
     """
     Takes input and appends an 'm' to the end, if one is not there already.

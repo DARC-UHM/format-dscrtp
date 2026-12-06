@@ -16,6 +16,7 @@ import json
 import csv
 import os
 import errno
+import sys
 
 from util.functions import *
 from annotation.annotation_row import AnnotationRow
@@ -111,6 +112,19 @@ with open(sequence_names_path, 'r') as seq_names_file:
     for row in seq_reader:
         sequence_names.append(row[1])
 
+# make sure every dive exists in Dives.csv before starting so a missing dive doesn't stop a long run
+dive_rows = {}  # {dive name: Dives.csv row}
+missing_dives = []
+for dive_name in sequence_names:
+    dive_row = find_dive_row(dive_name=dive_name, dive_info=dive_info)
+    if dive_row:
+        dive_rows[dive_name] = dive_row
+    else:
+        missing_dives.append(dive_name)
+if missing_dives:
+    print(Messages.dives_not_found(dive_names=missing_dives))
+    sys.exit(1)
+
 # GeoForm: declaring here so val is saved across multiple annotations AND multiple dives
 # (this is only updated once per major change in VARS)
 current_cmecs_geo_form = NULL_VAL_STRING
@@ -147,11 +161,7 @@ for dive_name in sequence_names:
     with requests.get(f'http://hurlstor.soest.hawaii.edu:8086/query/dive/{dive_name.replace(" ", "%20")}') as r:
         report_json = r.json()
 
-    # Tries to get the current dive from Dives.csv, links information from Dives.csv to the current dive
-    dive_row = next((row for row in dive_info if row[0] in dive_name or dive_name in row[0]), None)
-    if not dive_row:
-        print(Messages.dive_not_found(dive_name=dive_name))
-        break
+    dive_row = dive_rows[dive_name]  # this dive's row from Dives.csv (checked before the loop)
 
     # Set all blank values to the null val string
     for i in range(len(dive_row)):

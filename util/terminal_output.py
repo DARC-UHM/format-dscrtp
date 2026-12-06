@@ -57,16 +57,18 @@ class Messages:
                       f'=========================================================================================={Color.END}'
 
     @staticmethod
-    def dive_not_found(dive_name: str) -> str:
+    def dives_not_found(dive_names: list) -> str:
         """
-        Returns an error message about missing dive information.
+        Returns an error message about dives missing from Dives.csv.
 
-        :param str dive_name: Name of the dive.
+        :param list dive_names: Names of the dives that were not found.
         :return str: Error message.
         """
-        return(
-            f'\n{Color.RED}###################################################################' +
-            f'\nERROR: Dive "{dive_name}" not found in Dives.csv file.' +
-            '\nThis dive must be added to Dives.csv to continue processing.' +
+        return (
+            f'\n{Color.RED}###################################################################'
+            '\nERROR: These dives were not found in Dives.csv:\n' +
+            ''.join(f'\n    {dive_name}' for dive_name in dive_names) +
+            '\n\nAdd them to reference/Dives.csv and run the script again.'
+            '\nNo dives were processed.'
             f'\n###################################################################\n{Color.END}'
         )
