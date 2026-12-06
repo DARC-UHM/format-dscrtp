@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from util.functions import *
 from annotation.annotation_row import AnnotationRow
+from annotation.geoform import Geoform
 from concept.concept_handler import *
 from util.terminal_output import Color, Messages
 
@@ -69,9 +70,8 @@ def main():
     # make sure every dive exists in Dives.csv before starting so a missing dive doesn't stop a long run
     dive_rows = match_dives(sequence_names=sequence_names, dive_info=dive_info)
 
-    # GeoForm: declaring here so val is saved across multiple annotations AND multiple dives
-    # (this is only updated once per major change in VARS)
-    current_cmecs_geo_form = NULL_VAL_STRING
+    # created once, so the geoform carries over from one dive to the next
+    geoform = Geoform()
 
     full_report_records = []  # list of every concept formatted for final output
     warning_messages = []  # list of items to review (QA/QC)
@@ -80,13 +80,13 @@ def main():
         print(Messages.DIVE_HEADER)
 
     for dive_name in sequence_names:
-        report_records, current_cmecs_geo_form = process_dive(
+        report_records = process_dive(
             dive_name=dive_name,
             dive_row=dive_rows[dive_name],
             dive_info_headers=dive_info_headers,
             concepts=concepts,
             options=options,
-            current_cmecs_geo_form=current_cmecs_geo_form,
+            geoform=geoform,
             warning_messages=warning_messages,
         )
         # Add this formatted dive to the full list of report associate_records
@@ -221,8 +221,8 @@ def process_dive(dive_name: str,
                  dive_info_headers: list,
                  concepts: dict,
                  options: Config,
-                 current_cmecs_geo_form: str,
-                 warning_messages: list) -> tuple:
+                 geoform: Geoform,
+                 warning_messages: list) -> list:
     """
     Fetches a dive's annotations and turns them into output records. Looks up concepts that aren't in `concepts` yet and
     adds them to it.
@@ -304,7 +304,7 @@ def process_dive(dive_name: str,
 
             annotation_row.set_concept_info(concepts=concepts, warning_messages=warning_messages)  # populate annotation row object with concept info
 
-        current_cmecs_geo_form = update_cmecs_geo_form(annotation=annotation, current_cmecs_geo_form=current_cmecs_geo_form)
+        geoform.update(annotation)
 
         # populate the rest of the annotation data
         annotation_row.set_media_type(media_type=get_media_type(annotation_row.recorded_time.timestamp, dive_video_timestamps))
@@ -313,7 +313,7 @@ def process_dive(dive_name: str,
         annotation_row.set_size(warning_messages=warning_messages)
         annotation_row.set_condition_comment(warning_messages=warning_messages)
         annotation_row.set_comments_and_sample()
-        annotation_row.set_cmecs_geo(cmecs_geo=current_cmecs_geo_form)
+        annotation_row.set_cmecs_geo(cmecs_geo=str(geoform))
         annotation_row.set_habitat(warning_messages=warning_messages)
         annotation_row.set_upon()
         annotation_row.set_id_ref(warning_messages=warning_messages)
@@ -342,7 +342,7 @@ def process_dive(dive_name: str,
     translate_substrate_names(report_records=report_records, concepts=concepts)
 
     print(f'{Color.GREEN}Complete{Color.END}')
-    return report_records, current_cmecs_geo_form
+    return report_records
 
 
 def fetch_dive(dive_name: str) -> dict:
@@ -385,21 +385,6 @@ def fetch_concept_info(concept_name: str, warning_messages: list) -> dict:
         'descriptors': concept.descriptors,
         'vernacular_name': concept.vernacular_names
     }
-
-
-def update_cmecs_geo_form(annotation: dict, current_cmecs_geo_form: str) -> str:
-    """
-    Updates the current CMECS geoform if the annotation has a new megahabitat or habitat. The geoform carries over to
-    the following annotations (and dives), since it is only recorded when it changes.
-    """
-    # update megahabitat
-    if get_association(annotation, 'megahabitat'):
-        current_cmecs_geo_form = get_association(annotation, "megahabitat")["to_concept"]
-    # update habitat
-    if get_association(annotation, 'habitat'):
-        current_cmecs_geo_form = f'{current_cmecs_geo_form.split(",")[0]}, ' \
-                                  f'{get_association(annotation, "habitat")["to_concept"]}'
-    return current_cmecs_geo_form
 
 
 def get_media_type(recorded_time: datetime, dive_video_timestamps: list) -> str:
