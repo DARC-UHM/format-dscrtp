@@ -17,51 +17,19 @@ import csv
 import os
 import requests
 import sys
-from dataclasses import dataclass
+from typing import Optional
 
+from config import Config, load_config
 from util.functions import *
 from annotation.annotation_row import AnnotationRow
 from annotation.geoform import Geoform
 from concept.concept_handler import *
 from util.terminal_output import Color, Messages
 
-OUTPUT_FILE_NAME = ''
-OUTPUT_FILE_PATH = '/Users/darc/Desktop/AnnotationExtracts'
-SEQUENCE_NAMES_PATH = '/Users/darc/workspace/format-dscrtp/reference/test_sequences.csv'
-SAVE_HIGHLIGHT_IMAGES = False
-REPORTER = 'Bingo, Sarah'
-REPORTER_EMAIL = 'sarahr6@hawaii.edu'
-
-"""#####################################################################################################################
-If you need to run this script multiple times (e.g. for testing or troubleshooting), you can hardcode names and file
-paths here so you don't have to enter them in the CLI every time. If these are left blank, the script will prompt you
-to enter this information at runtime. If you don't want to use the hardcoded values, simply comment out this block of
-code. """
-
-# the name of the output file without the .tsv extension, e.g. 'NA134'
-# OUTPUT_FILE_NAME = 'test'
-# path where you want the output file to be saved, e.g. '/Volumes/maxarray2/varsadditional/AnnotationExtracts'
-# OUTPUT_FILE_PATH = '/Users/darc/Desktop'
-# path to a csv of the sequence names, e.g. '/Users/darc/Documents/GitHub/Format-Output/reference/test_sequences.csv'
-# SEQUENCE_NAMES_PATH = '/Users/darc/workspace/format-dscrtp/reference/test_sequences.csv'
-
-"""##################################################################################################################"""
-
-
-@dataclass
-class Config:
-    """ The choices made at the start of a run. """
-    output_file_name: str
-    output_file_path: str
-    sequence_names_path: str
-    save_highlight_images: bool
-    output_type: str  # 'r' for regular annotations, 'l' for localizations
-    load_concepts: bool
-
 
 def main():
     dive_info_headers, dive_info = load_dive_info()
-    options = prompt_for_options()
+    options = load_config()
 
     phylogeny_cache_folder = get_phylogeny_cache_folder()
     concepts = load_saved_concepts(phylogeny_cache_folder) if options.load_concepts else {}
@@ -102,7 +70,7 @@ def main():
 
     if len(warning_messages) > 0:
         write_warnings_file(warning_messages=warning_messages, output_file_path=options.output_file_path)
-        offer_to_show_warnings(warning_messages=warning_messages)
+        offer_to_show_warnings(warning_messages=warning_messages, show_warnings=options.show_warnings)
 
 
 def get_phylogeny_cache_folder() -> str:
@@ -135,37 +103,6 @@ def load_dive_info() -> tuple[list[str], list[list[str]]]:
         for row in reader:
             dive_info.append(row)
     return dive_info_headers, dive_info
-
-
-def prompt_for_options() -> Config:
-    """
-    Asks for the options for this run, skipping the questions that have hardcoded values at the top of this file.
-    """
-    output_file_name = OUTPUT_FILE_NAME or input('Name of output file (without the .tsv file extension: ')
-    # Paths are made absolute here, so relative paths and '~' are read from the folder the script was started in
-    output_file_path = OUTPUT_FILE_PATH or input('Path to folder of output files: ').strip()
-    output_file_path = os.path.abspath(os.path.expanduser(output_file_path))
-    sequence_names_path = SEQUENCE_NAMES_PATH or input('Path to a list of sequence names: ').strip()
-    sequence_names_path = os.path.abspath(os.path.expanduser(sequence_names_path))
-    save_highlight_images = SAVE_HIGHLIGHT_IMAGES or input('Download highlight images? (y/n): ').lower() in ['y', 'yes']
-
-    # Decide whether to output only localizations or only regular annotations
-    output_type = ''
-    while output_type not in ['r', 'l']:
-        output_type = input('Output regular annotations or localizations? '
-                            '(enter "r" for regular or "l" for localizations): ').strip().lower()
-
-    # Decide whether to load or overwrite concepts
-    load_concepts = input(Messages.LOAD_CONCEPTS_PROMPT).lower() in ['y', 'yes']
-
-    return Config(
-        output_file_name=output_file_name,
-        output_file_path=output_file_path,
-        sequence_names_path=sequence_names_path,
-        save_highlight_images=save_highlight_images,
-        output_type=output_type,
-        load_concepts=load_concepts,
-    )
 
 
 def load_saved_concepts(phylogeny_cache_folder: str) -> dict:
@@ -284,8 +221,8 @@ def process_dive(dive_name: str,
 
         annotation_row = AnnotationRow(
             annotation=annotation,
-            reporter=REPORTER,
-            reporter_email=REPORTER_EMAIL
+            reporter=options.reporter,
+            reporter_email=options.reporter_email
         )  # object to store all annotation information
 
         # populate simple data from annotation & Dives.csv
@@ -447,14 +384,15 @@ def write_warnings_file(warning_messages: list, output_file_path: str):
     print(f'{Color.BOLD}Warnings saved to: {Color.END}{Color.UNDERLINE}{warnings_file_path}{Color.END}')
 
 
-def offer_to_show_warnings(warning_messages: list):
+def offer_to_show_warnings(warning_messages: list, show_warnings: Optional[bool]):
     """
-    Asks whether to print the warning messages in the terminal, and prints them if so.
+    Prints the warning messages in the terminal if show_warnings is True, asking first if it is None.
     """
-    print('\nView messages in console?')
-    view_messages = input('\nEnter "y" to view, or press enter to skip >> ').lower() in ['y', 'yes']
+    if show_warnings is None:
+        print('\nView messages in console?')
+        show_warnings = input('\nEnter "y" to view, or press enter to skip >> ').lower() in ['y', 'yes']
 
-    if view_messages:
+    if show_warnings:
         print(Messages.WARNINGS_HEADER)
         for message in warning_messages:
             if len(message[1]) > 22:

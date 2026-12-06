@@ -10,6 +10,9 @@ __pycache__/
 
 reference/test_sequences.csv
 
+# Local settings (see config.example.ini)
+config.ini
+
 # Tests and coverage
 reports/
 .coverage

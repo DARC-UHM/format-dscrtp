@@ -1,7 +1,8 @@
 """
 Runs format_and_output.main() from start to finish and compares its output files with the expected ones in
 test/full_run/. The HURLSTOR response is faked from the sample annotations, the concepts come from a saved concepts file
-(so WoRMS is never queried), and the script runs in a temporary folder with its own Dives.csv and cache folder.
+(so WoRMS is never queried), and the script runs in a temporary folder with its own Dives.csv, cache folder and
+config.ini.
 
 After an intentional change to the output, update the expected files with:
     UPDATE_EXPECTED=1 pytest test/test_full_run.py
@@ -16,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
+import config
 import format_and_output
 from test.data_for_tests import annotations, concepts, dive_dict
 from util.constants import NULL_VAL_INT, NULL_VAL_STRING
@@ -24,6 +26,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPECTED_FOLDER = os.path.join(REPO_ROOT, 'test', 'full_run')
 DIVE_NAME = dive_dict['DIVENUMBER']
 DIVE_URL = f'http://hurlstor.soest.hawaii.edu:8086/query/dive/{DIVE_NAME.replace(" ", "%20")}'
+# the reporter in the expected output
+REPORTER_NAME = 'Bingo, Sarah'
+REPORTER_EMAIL = 'sarahr6@hawaii.edu'
 
 
 class FakeDiveResponse:
@@ -64,7 +69,10 @@ def placeholder_concept(concept_name: str) -> dict:
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
-    """ A temporary folder to run the script in, with reference/Dives.csv, a saved concepts file and fake HTTP. """
+    """
+    A temporary folder to run the script in, with reference/Dives.csv, a saved concepts file, a config.ini that only
+    sets the reporter, and fake HTTP.
+    """
     os.makedirs(tmp_path / 'reference')
     with open(tmp_path / 'reference' / 'Dives.csv', 'w', newline='', encoding='utf-8') as file:
         writer = csv.writer(file)
@@ -94,9 +102,12 @@ def workspace(tmp_path, monkeypatch):
         return FakeDiveResponse()
 
     monkeypatch.setattr(requests, 'get', fake_get)
+    write_config(tmp_path / 'config.ini')
+    monkeypatch.setattr(config, 'CONFIG_FILE_PATH', str(tmp_path / 'config.ini'))
     monkeypatch.chdir(tmp_path)
     os.makedirs(tmp_path / 'output')
-    return SimpleNamespace(folder=tmp_path, output_folder=tmp_path / 'output', requested_urls=requested_urls)
+    return SimpleNamespace(folder=tmp_path, output_folder=tmp_path / 'output', config_path=tmp_path / 'config.ini',
+                           requested_urls=requested_urls)
 
 
 def write_sequence_names(path, dive_names: list):
@@ -107,14 +118,18 @@ def write_sequence_names(path, dive_names: list):
             writer.writerow([i, dive_name])
 
 
+def write_config(path, run_settings: dict = None):
+    """ Writes a config.ini with the reporter from the expected output, plus any [run] settings given. """
+    lines = ['[run]'] + [f'{setting} = {value}' for setting, value in (run_settings or {}).items()]
+    lines += ['', '[reporter]', f'name = {REPORTER_NAME}', f'email = {REPORTER_EMAIL}', '']
+    with open(path, 'w', encoding='utf-8') as file:
+        file.write('\n'.join(lines))
+
+
 def run_script(monkeypatch, answers: list):
-    """ Runs the script, answering its prompts in order. Any hardcoded values at the top of the script are cleared. """
+    """ Runs the script, answering its prompts in order. """
     answers = iter(answers)
     monkeypatch.setattr('builtins.input', lambda prompt='': next(answers))
-    monkeypatch.setattr(format_and_output, 'OUTPUT_FILE_NAME', '')
-    monkeypatch.setattr(format_and_output, 'OUTPUT_FILE_PATH', '')
-    monkeypatch.setattr(format_and_output, 'SEQUENCE_NAMES_PATH', '')
-    monkeypatch.setattr(format_and_output, 'SAVE_HIGHLIGHT_IMAGES', False)
     format_and_output.main()
 
 
@@ -150,6 +165,24 @@ def test_full_run(workspace, monkeypatch):
         '',                            # view warnings in the console?
     ])
     assert workspace.requested_urls == [DIVE_URL]
+    assert sorted(os.listdir(workspace.output_folder)) == ['full_run.tsv', 'warnings.tsv']
+    assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
+    assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
+
+
+def test_full_run_from_config(workspace, monkeypatch):
+    # every setting is in config.ini, so the script shouldn't ask anything
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    write_config(workspace.config_path, {
+        'output_file_name': 'full_run',
+        'output_folder': 'output',
+        'sequence_names_file': 'sequences.csv',
+        'save_highlight_images': 'no',
+        'annotation_type': 'regular',
+        'load_saved_concepts': 'yes',
+        'show_warnings': 'no',
+    })
+    run_script(monkeypatch, [])  # no answers to give
     assert sorted(os.listdir(workspace.output_folder)) == ['full_run.tsv', 'warnings.tsv']
     assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
     assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')

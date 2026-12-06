@@ -22,15 +22,17 @@ _Requires Python ≥ 3.10_
 
 1. Clone this repository.
 2. Run `pip3 install -r requirements.txt`.
-3. From the base directory run `python3 format_and_output.py` Note: the script must be run from the base directory, because it reads `reference/Dives.csv` from there.
-4. The script will prompt `Name of output file (without the .tsv file extension):`. Enter any name.
-5. The next prompt is `Path to folder of output files:`. Enter the path you want the formatted output files to be saved. This can be a full path (e.g. `/Users/[username]/Desktop`), a path starting with `~/`, or a path relative to the directory you ran the script from.
-6. The next prompt is `Path to a list of sequence names:`. Enter the path to the list of dive sequences you want to process. You can use the example file in this repository `reference/test_sequences.csv` or use your own list of sequence names. The file is a CSV with a header row and the sequence names in the second column.
-7. The next prompt is `Download highlight images? (y/n):`. Enter `y` to save highlight images to a `highlight-images` folder inside the output folder.
-8. The next prompt is `Output regular annotations or localizations?`. Enter `r` for regular annotations or `l` for localizations. The prompt repeats until you enter one of these.
-9. The final prompt is `Should the program load previously encountered concept names from saved file for a faster runtime?
+3. Optional: copy `config.example.ini` to `config.ini` and fill in the settings you don't want to type on every run, such as the output folder, the list of sequence names and the reporter. The script skips any question that `config.ini` answers and asks the rest. `config.ini` is git-ignored, so each computer keeps its own.
+4. From the base directory run `python3 format_and_output.py` Note: the script must be run from the base directory, because it reads `reference/Dives.csv` from there.
+5. The script will prompt `Name of output file (without the .tsv file extension):`. Enter any name.
+6. The next prompt is `Path to folder of output files:`. Enter the path you want the formatted output files to be saved. This can be a full path (e.g. `/Users/[username]/Desktop`), a path starting with `~/`, or a path relative to the directory you ran the script from.
+7. The next prompt is `Path to a list of sequence names:`. Enter the path to the list of dive sequences you want to process. You can use the example file in this repository `reference/test_sequences.csv` or use your own list of sequence names. The file is a CSV with a header row and the sequence names in the second column.
+8. The next prompt is `Download highlight images? (y/n):`. Enter `y` to save highlight images to a `highlight-images` folder inside the output folder.
+9. The next prompt is `Output regular annotations or localizations?`. Enter `r` for regular annotations or `l` for localizations. The prompt repeats until you enter one of these.
+10. The next prompt is `Should the program load previously encountered concept names from saved file for a faster runtime?
 (Y: Use the file; N: Use WoRMS and overwrite the file)`. If this is your first time running the script, no matter what you enter here, the script will use WoRMS to download current taxa information. This will take about 20 minutes, depending on the number of records to be processed. If you have run the script before, you can enter `y` to skip this process.
-10. The script will run and output the formatted data as a tsv file. If there are any records to review, it also saves them to `warnings.tsv` in the output folder and asks whether to show them in the console.
+11. The last prompts are `Reporter name (Last, First):` and `Reporter email:`, for the Reporter and ReporterEmail columns. Setting these in `config.ini` saves typing them every time.
+12. The script will run and output the formatted data as a tsv file. If there are any records to review, it also saves them to `warnings.tsv` in the output folder and asks whether to show them in the console (unless `show_warnings` is set in `config.ini`).
 
 Notes: 
 - Saved concepts are kept in `~/Library/Application Support/CTDProcess` on a Mac, `%LOCALAPPDATA%\CTDProcess` on Windows, and `~/.cache/CTDProcess` on Linux (or `$XDG_CACHE_HOME/CTDProcess` if that is set).
