@@ -324,7 +324,7 @@ def process_dive(dive_name: str,
         )
         annotation_row.set_bounding_box_uuid()
 
-        record = [annotation_row.columns[x] for x in HEADERS]  # convert to list
+        record = {column: annotation_row.columns[column] for column in HEADERS}  # {column name: value}
         report_records.append(record)  # append annotation to a list of all annotations from this dive
 
     # find associates and hosts
@@ -402,13 +402,13 @@ def translate_substrate_names(report_records: list, concepts: dict):
     Translates substrate (upon) names - this must be done after finding the associated taxa (relies on concept name).
     """
     for record in report_records:
-        if record[SUBSTRATE] == 'organism (dead)':
-            record[SUBSTRATE] = 'dead organism'
-        elif record[SUBSTRATE] in concepts:
-            saved = concepts[record[SUBSTRATE]]
-            record[SUBSTRATE] = saved["scientific_name"]
+        if record['Substrate'] == 'organism (dead)':
+            record['Substrate'] = 'dead organism'
+        elif record['Substrate'] in concepts:
+            saved = concepts[record['Substrate']]
+            record['Substrate'] = saved["scientific_name"]
             if saved["descriptors"]:
-                record[SUBSTRATE] += f' ({" ".join(saved["descriptors"])})'
+                record['Substrate'] += f' ({" ".join(saved["descriptors"])})'
 
 
 def write_output_file(full_report_records: list, options: Config):
@@ -418,10 +418,10 @@ def write_output_file(full_report_records: list, options: Config):
     output_file_path = options.output_file_path
     output_file_name = options.output_file_name
     with open(os.path.join(output_file_path, output_file_name + '.tsv'), 'w', newline='', encoding='utf-8') as file:
-        csv_writer = csv.writer(file, delimiter='\t')
-        csv_writer.writerow(HEADERS[:len(HEADERS) - 3])  # all headers except the last 3
-        for record in full_report_records:
-            csv_writer.writerow(record[:len(HEADERS) - 3])
+        # the internal columns (INTERNAL_COLUMNS) are left out
+        csv_writer = csv.DictWriter(file, fieldnames=OUTPUT_HEADERS, delimiter='\t', extrasaction='ignore')
+        csv_writer.writeheader()
+        csv_writer.writerows(full_report_records)
 
     print(f'\n{Color.BOLD}Output file saved to:{Color.END} {Color.UNDERLINE}{output_file_path}/{output_file_name}.tsv{Color.END}')
     if options.save_highlight_images:

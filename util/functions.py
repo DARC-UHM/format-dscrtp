@@ -56,10 +56,10 @@ def get_date_and_time(record: Dict) -> datetime:
     """
     Returns a datetime timestamp from a completed annotation record.
 
-    :param Dict record: The annotation record after it has been converted from an AnnotationRow to a list.
+    :param Dict record: A completed annotation record ({column name: value}).
     :return datetime: A datetime object of the observation date/time.
     """
-    return datetime.strptime(record[OBSERVATION_DATE] + record[OBSERVATION_TIME], '%Y-%m-%d%H:%M:%S')
+    return datetime.strptime(record['ObservationDate'] + record['ObservationTime'], '%Y-%m-%d%H:%M:%S')
 
 
 def parse_datetime(timestamp: str) -> datetime:
@@ -211,29 +211,29 @@ def collapse_id_records(report_records: list) -> int:
     num_records = len(report_records)
     i = 0
     while i < num_records:
-        id_ref = report_records[i][IDENTITY_REF]
+        id_ref = report_records[i]['IdentityReference']
         if id_ref != -1:
             if id_ref not in identity_references:
                 # add a new key to identity_references with the current annotation as the value
                 identity_references[id_ref] = report_records[i]
             else:
                 # collapse the values in the current annotation into the annotation in identity_references
-                for j in [ID_COMMENTS, HABITAT, SUBSTRATE, INDV_COUNT, VERBATIM_SIZE, OCCURRENCE_COMMENTS,
-                          CMECS_GEO_FORM]:
+                for j in ['IdentificationComments', 'Habitat', 'Substrate', 'IndividualCount', 'VerbatimSize',
+                          'OccurrenceComments', 'CMECSGeoForm']:
                     if identity_references[id_ref][j] == NULL_VAL_STRING and report_records[i][j] != NULL_VAL_STRING:
                         identity_references[id_ref][j] = report_records[i][j]
-                for j in [MIN_SIZE, MAX_SIZE]:
+                for j in ['MinimumSize', 'MaximumSize']:
                     if identity_references[id_ref][j] == NULL_VAL_INT and report_records[i][j] != NULL_VAL_INT:
                         identity_references[id_ref][j] = report_records[i][j]
-                for j in [IMAGE_PATH, HIGHLIGHT_IMAGE, BOUNDING_BOX_ID]:
+                for j in ['ImageFilePath', 'HighlightImageFilePath', 'BoundingBoxID']:
                     if report_records[i][j] != NULL_VAL_STRING:
                         if identity_references[id_ref][j] != NULL_VAL_STRING and \
                                 report_records[i][j] not in identity_references[id_ref][j]:
                             identity_references[id_ref][j] += f' | {report_records[i][j]}'
                         else:
                             identity_references[id_ref][j] = report_records[i][j]
-                if int(identity_references[id_ref][INDV_COUNT]) < int(report_records[i][INDV_COUNT]):
-                    identity_references[id_ref][INDV_COUNT] = report_records[i][INDV_COUNT]
+                if int(identity_references[id_ref]['IndividualCount']) < int(report_records[i]['IndividualCount']):
+                    identity_references[id_ref]['IndividualCount'] = report_records[i]['IndividualCount']
                 del report_records[i]  # remove the duplicate record
                 i -= 1  # to account for the record that was just deleted
                 num_records -= 1  # ^
@@ -254,9 +254,9 @@ def find_associated_taxa(report_records: list, concepts: Dict, warning_messages:
     """
     for i in range(len(report_records)):
         associate_record = report_records[i]
-        if associate_record[UPON_IS_CREATURE]:
+        if associate_record['UponIsCreature']:
             # the associate's 'upon' is indeed a creature
-            host_concept_name = associate_record[SUBSTRATE]  # VARS name for host
+            host_concept_name = associate_record['Substrate']  # VARS name for host
             if host_concept_name in concepts:
                 # host concept is in local concepts file
                 observation_time = get_date_and_time(associate_record)  # timestamp at which the associate was recorded
@@ -276,39 +276,39 @@ def find_associated_taxa(report_records: list, concepts: Dict, warning_messages:
                         # host record won't be recorded after associate record, so ignore this record
                         # i == j: record shouldn't be associated with itself, ignore
                         pass
-                    elif host_record[SAMPLE_ID][:-9] != associate_record[SAMPLE_ID][:-9]:
+                    elif host_record['SampleID'][:-9] != associate_record['SampleID'][:-9]:
                         # dive names don't match, stop the search
                         break
                     else:
-                        if host_record[VARS_CONCEPT_NAME] == host_concept_name:
+                        if host_record['VARSConceptName'] == host_concept_name:
                             # the host record's name is equal to the host concept name (associate's 'upon' name)
-                            if host_record[ASSOCIATED_TAXA] == NULL_VAL_STRING:
+                            if host_record['AssociatedTaxa'] == NULL_VAL_STRING:
                                 # if the host's 'associated taxa' field is blank, add the associate's concept name
-                                host_record[ASSOCIATED_TAXA] = associate_record[COMBINED_NAME_ID]
-                            elif associate_record[COMBINED_NAME_ID] not in host_record[ASSOCIATED_TAXA]:
+                                host_record['AssociatedTaxa'] = associate_record['CombinedNameID']
+                            elif associate_record['CombinedNameID'] not in host_record['AssociatedTaxa']:
                                 # otherwise, append the concept name if it's not already there
-                                host_record[ASSOCIATED_TAXA] += f' | {associate_record[COMBINED_NAME_ID]}'
-                            if host_record[OCCURRENCE_COMMENTS] == NULL_VAL_STRING:
+                                host_record['AssociatedTaxa'] += f' | {associate_record["CombinedNameID"]}'
+                            if host_record['OccurrenceComments'] == NULL_VAL_STRING:
                                 # add touch to occurrence comments
-                                host_record[OCCURRENCE_COMMENTS] = 'associate touching host'
-                            elif 'associate touching host' not in host_record[OCCURRENCE_COMMENTS]:
-                                host_record[OCCURRENCE_COMMENTS] += ' | associate touching host'
+                                host_record['OccurrenceComments'] = 'associate touching host'
+                            elif 'associate touching host' not in host_record['OccurrenceComments']:
+                                host_record['OccurrenceComments'] += ' | associate touching host'
                             time_diff = observation_time - host_time
                             if time_diff.seconds > 300:
                                 # flag warning
                                 warning_messages.append([
-                                    associate_record[SAMPLE_ID],
-                                    associate_record[VARS_CONCEPT_NAME],
-                                    associate_record[TRACKING_ID],
+                                    associate_record['SampleID'],
+                                    associate_record['VARSConceptName'],
+                                    associate_record['TrackingID'],
                                     f'{Color.RED}Time between record and upon record greater than 5 minutes {Color.END}'
                                     f'({time_diff.seconds} seconds)'
                                 ])
                             elif time_diff.seconds > 60:
                                 # flag for review
                                 warning_messages.append([
-                                    associate_record[SAMPLE_ID],
-                                    associate_record[VARS_CONCEPT_NAME],
-                                    associate_record[TRACKING_ID],
+                                    associate_record['SampleID'],
+                                    associate_record['VARSConceptName'],
+                                    associate_record['TrackingID'],
                                     f'{Color.YELLOW}Time between record and upon record greater than 1 minute {Color.END}'
                                     f'({time_diff.seconds} seconds)'
                                 ])
@@ -317,17 +317,17 @@ def find_associated_taxa(report_records: list, concepts: Dict, warning_messages:
                 if not found:
                     # flag error
                     warning_messages.append([
-                        associate_record[SAMPLE_ID],
-                        associate_record[VARS_CONCEPT_NAME],
-                        associate_record[TRACKING_ID],
+                        associate_record['SampleID'],
+                        associate_record['VARSConceptName'],
+                        associate_record['TrackingID'],
                         f'{Color.RED}Upon not found in previous records{Color.END}'
                     ])
             else:
                 # flag error
                 warning_messages.append([
-                    associate_record[SAMPLE_ID],
-                    associate_record[VARS_CONCEPT_NAME],
-                    associate_record[TRACKING_ID],
-                    f'{Color.RED}"{associate_record[SUBSTRATE]}" is host for this record, but that concept name '
+                    associate_record['SampleID'],
+                    associate_record['VARSConceptName'],
+                    associate_record['TrackingID'],
+                    f'{Color.RED}"{associate_record["Substrate"]}" is host for this record, but that concept name '
                     f'was not found in concepts.{Color.END}'
                 ])

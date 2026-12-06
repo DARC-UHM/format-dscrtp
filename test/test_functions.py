@@ -1,3 +1,5 @@
+import copy
+
 import pytest
 
 from util.functions import *
@@ -45,7 +47,7 @@ class TestFunctions:
         assert root_index == len(ROOTS)
 
     def test_get_date_time(self):
-        date_time = get_date_and_time(list_data)
+        date_time = get_date_and_time(sample_record)
         assert date_time == datetime(2014, 9, 8, 0, 33, 49)
 
     def test_parse_datetime_micro(self):
@@ -126,30 +128,32 @@ class TestFunctions:
         assert sample_report_records == sample_report_records_collapsed
 
     def test_collapse_id_records_none(self):
-        test_dupes_removed = collapse_id_records(sample_report_records_collapsed)
+        # records with no duplicates should come back unchanged
+        records = copy.deepcopy(sample_report_records_collapsed)
+        test_dupes_removed = collapse_id_records(records)
         assert test_dupes_removed == 0
-        assert sample_report_records_collapsed == sample_report_records_collapsed
+        assert records == sample_report_records_collapsed
 
     def test_find_associated_taxa_host_before(self):
         """ Check for a host recorded before associate """
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=[])
-        assert sample_records_for_associates[18][ASSOCIATED_TAXA] == 'Ophiacanthidae'
-        assert 'associate touching host' in sample_records_for_associates[18][OCCURRENCE_COMMENTS]
+        assert sample_records_for_associates[18]['AssociatedTaxa'] == 'Ophiacanthidae'
+        assert 'associate touching host' in sample_records_for_associates[18]['OccurrenceComments']
 
     def test_find_associated_taxa_host_same_time(self):
         """ Check for a host recorded at the same time as the associate """
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=[])
-        assert sample_records_for_associates[14][ASSOCIATED_TAXA] == 'Ophiacanthidae'
-        assert 'associate touching host' in sample_records_for_associates[14][OCCURRENCE_COMMENTS]
+        assert sample_records_for_associates[14]['AssociatedTaxa'] == 'Ophiacanthidae'
+        assert 'associate touching host' in sample_records_for_associates[14]['OccurrenceComments']
 
     def test_find_associated_taxa_host_future(self):
         """ Check for a host recorded after the associate (fail) """
         warnings = []
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=warnings)
-        assert sample_records_for_associates[2][ASSOCIATED_TAXA] == NULL_VAL_STRING
+        assert sample_records_for_associates[2]['AssociatedTaxa'] == NULL_VAL_STRING
         print(warnings)
         assert 'Upon not found in previous records' in warnings[1][3]
 
@@ -158,29 +162,29 @@ class TestFunctions:
         warnings = []
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=warnings)
-        assert sample_records_for_associates[1][ASSOCIATED_TAXA] == NULL_VAL_STRING
+        assert sample_records_for_associates[1]['AssociatedTaxa'] == NULL_VAL_STRING
         assert 'Upon not found in previous records' in warnings[0][3]
 
     def test_find_associated_taxa_host_same_concept(self):
         """ Check for a record where the host and the associate are the same concept """
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=[])
-        assert sample_records_for_associates[3][ASSOCIATED_TAXA] == 'Narella sp.'
-        assert 'associate touching host' in sample_records_for_associates[3][OCCURRENCE_COMMENTS]
+        assert sample_records_for_associates[3]['AssociatedTaxa'] == 'Narella sp.'
+        assert 'associate touching host' in sample_records_for_associates[3]['OccurrenceComments']
 
     def test_find_associated_taxa_multiple_associates(self):
         """ Check for a record where multiple associates are on the same host """
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=[])
-        assert sample_records_for_associates[7][ASSOCIATED_TAXA] == 'Keratoisididae unbranched | Alternatipathes cf. alternata'
-        assert 'associate touching host' in sample_records_for_associates[7][OCCURRENCE_COMMENTS]
+        assert sample_records_for_associates[7]['AssociatedTaxa'] == 'Keratoisididae unbranched | Alternatipathes cf. alternata'
+        assert 'associate touching host' in sample_records_for_associates[7]['OccurrenceComments']
 
     def test_find_associated_taxa_upon_not_in_concepts(self):
         """ Check for an 'upon' that is not in concepts """
         warnings = []
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=warnings)
-        assert sample_records_for_associates[20][ASSOCIATED_TAXA] == NULL_VAL_STRING
+        assert sample_records_for_associates[20]['AssociatedTaxa'] == NULL_VAL_STRING
         assert 'My Special Concept' in warnings[2][3]
 
     def test_find_associated_taxa_upon_over_one_min(self):
@@ -188,7 +192,7 @@ class TestFunctions:
         warnings = []
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=warnings)
-        assert sample_records_for_associates[18][ASSOCIATED_TAXA] == 'Ophiacanthidae'
+        assert sample_records_for_associates[18]['AssociatedTaxa'] == 'Ophiacanthidae'
         assert 'greater than 1 minute' in warnings[3][3]
 
     def test_find_associated_taxa_upon_over_five_mins(self):
@@ -196,7 +200,7 @@ class TestFunctions:
         warnings = []
         find_associated_taxa(report_records=sample_records_for_associates, concepts=sample_concepts,
                              warning_messages=warnings)
-        assert sample_records_for_associates[18][ASSOCIATED_TAXA] == 'Ophiacanthidae'
+        assert sample_records_for_associates[18]['AssociatedTaxa'] == 'Ophiacanthidae'
         assert 'greater than 5 minutes' in warnings[4][3]
 
     def test_find_dive_row(self):

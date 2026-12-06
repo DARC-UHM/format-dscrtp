@@ -6,126 +6,107 @@ This file holds basic data that is not changed each time format_and_output.py is
 NULL_VAL_INT = -999
 NULL_VAL_STRING = 'NA'
 
-# Column nums for after the json object is array-ized
-# THESE MUST BE UPDATED WHENEVER COLUMNS SHIFT (see column nums in 'headers' below)
-SAMPLE_ID = 0
-TRACKING_ID = 1
-SCIENTIFIC_NAME = 4
-COMBINED_NAME_ID = 23
-ID_COMMENTS = 25
-OBSERVATION_DATE = 42
-OBSERVATION_TIME = 43
-INDV_COUNT = 57
-VERBATIM_SIZE = 61
-MIN_SIZE = 62
-MAX_SIZE = 63
-ASSOCIATED_TAXA = 66
-OCCURRENCE_COMMENTS = 67
-HABITAT = 71
-SUBSTRATE = 72
-CMECS_GEO_FORM = 73
-IMAGE_PATH = 78
-HIGHLIGHT_IMAGE = 79
-BOUNDING_BOX_ID = 88
-IDENTITY_REF = 89
-UPON_IS_CREATURE = 90
-VARS_CONCEPT_NAME = 91
-
-# column headers for output file
+# every column of a record, in output order (the INTERNAL_COLUMNS are left out of the output file)
 HEADERS = [
-    'SampleID',  # 0
-    'TrackingID',  # 1
-    'Citation',  # 2
-    'Repository',  # 3
-    'ScientificName',  # 4
-    'VernacularNameCategory',  # 5
-    'VernacularName',  # 6
-    'TaxonRank',  # 7
-    'AphiaID',  # 8
-    'LifeScienceIdentifier',  # 9
-    'Phylum',  # 10
-    'Class',  # 11
-    'Subclass',  # 12
-    'Order',  # 13
-    'Suborder',  # 14
-    'Family',  # 15
-    'Subfamily',  # 16
-    'Genus',  # 17
-    'Subgenus',  # 18
-    'Species',  # 19
-    'Subspecies',  # 20
-    'ScientificNameAuthorship',  # 21
-    'Morphospecies',  # 22
-    'CombinedNameID',  # 23
-    'Synonyms',  # 24
-    'IdentificationComments',  # 25
-    'IdentifiedBy',  # 26
-    'IdentificationDate',  # 27
-    'IdentificationQualifier',  # 28
-    'IdentificationVerificationStatus',  # 29
-    'Ocean',  # 30
-    'LargeMarineEcosystem',  # 31
-    'Country',  # 32
-    'FishCouncilRegion',  # 33
-    'Locality',  # 34
-    'Latitude',  # 35
-    'Longitude',  # 36
-    'DepthInMeters',  # 37
-    'DepthMethod',  # 38
-    'MinimumDepthInMeters',  # 39
-    'MaximumDepthInMeters',  # 40
-    'LocationComments',  # 41
-    'ObservationDate',  # 42
-    'ObservationTime',  # 43
-    'SurveyID',  # 44
-    'Vessel',  # 45
-    'PI',  # 46
-    'PIAffiliation',  # 47
-    'Purpose',  # 48
-    'SurveyComments',  # 49
-    'Station',  # 50
-    'EventID',  # 51
-    'SamplingEquipment',  # 52
-    'VehicleName',  # 53
-    'SampleAreaInSquareMeters',  # 54 hardcoded for now, keeping column in case of future update (at request of DARC)
-    'footprintWKT',  # 55 same ^
-    'footprintSRS',  # 56 same ^
-    'IndividualCount',  # 57
-    'CategoricalAbundance',  # 58
-    'Density',  # 59
-    'Cover',  # 60
-    'VerbatimSize',  # 61
-    'MinimumSize',  # 62
-    'MaximumSize',  # 63
-    'WeightInKg',  # 64
-    'Condition',  # 65
-    'AssociatedTaxa',  # 66
-    'OccurrenceComments',  # 67
-    'LocationAccuracy',  # 68
-    'NavType',  # 69
-    'OtherData',  # 70
-    'Habitat',  # 71
-    'Substrate',  # 72
-    'CMECSGeoForm',  # 73
-    'Temperature',  # 74
-    'Salinity',  # 75
-    'Oxygen',  # 76
-    'RecordType',  # 77
-    'ImageFilePath',  # 78
-    'HighlightImageFilePath',  # 79
-    'DataProvider',  # 80
-    'DataContact',  # 81
-    'Modified',  # 82
-    'WebSite',  # 83
-    'EntryDate',  #84
-    'Reporter',  # 85
-    'ReporterEmail',  # 86
-    'ReporterComments',  # 87
-    'BoundingBoxID',  # 88
-    'IdentityReference',  # 89 - All columns here and below are for reference and are not output to the final .tsv
-    'UponIsCreature',  # 90
-    'VARSConceptName'  # 91
+    'SampleID',
+    'TrackingID',
+    'Citation',
+    'Repository',
+    'ScientificName',
+    'VernacularNameCategory',
+    'VernacularName',
+    'TaxonRank',
+    'AphiaID',
+    'LifeScienceIdentifier',
+    'Phylum',
+    'Class',
+    'Subclass',
+    'Order',
+    'Suborder',
+    'Family',
+    'Subfamily',
+    'Genus',
+    'Subgenus',
+    'Species',
+    'Subspecies',
+    'ScientificNameAuthorship',
+    'Morphospecies',
+    'CombinedNameID',
+    'Synonyms',
+    'IdentificationComments',
+    'IdentifiedBy',
+    'IdentificationDate',
+    'IdentificationQualifier',
+    'IdentificationVerificationStatus',
+    'Ocean',
+    'LargeMarineEcosystem',
+    'Country',
+    'FishCouncilRegion',
+    'Locality',
+    'Latitude',
+    'Longitude',
+    'DepthInMeters',
+    'DepthMethod',
+    'MinimumDepthInMeters',
+    'MaximumDepthInMeters',
+    'LocationComments',
+    'ObservationDate',
+    'ObservationTime',
+    'SurveyID',
+    'Vessel',
+    'PI',
+    'PIAffiliation',
+    'Purpose',
+    'SurveyComments',
+    'Station',
+    'EventID',
+    'SamplingEquipment',
+    'VehicleName',
+    'SampleAreaInSquareMeters',  # hardcoded for now, keeping column in case of future update (at request of DARC)
+    'footprintWKT',  # same ^
+    'footprintSRS',  # same ^
+    'IndividualCount',
+    'CategoricalAbundance',
+    'Density',
+    'Cover',
+    'VerbatimSize',
+    'MinimumSize',
+    'MaximumSize',
+    'WeightInKg',
+    'Condition',
+    'AssociatedTaxa',
+    'OccurrenceComments',
+    'LocationAccuracy',
+    'NavType',
+    'OtherData',
+    'Habitat',
+    'Substrate',
+    'CMECSGeoForm',
+    'Temperature',
+    'Salinity',
+    'Oxygen',
+    'RecordType',
+    'ImageFilePath',
+    'HighlightImageFilePath',
+    'DataProvider',
+    'DataContact',
+    'Modified',
+    'WebSite',
+    'EntryDate',
+    'Reporter',
+    'ReporterEmail',
+    'ReporterComments',
+    'BoundingBoxID',
+    'IdentityReference',  # internal
+    'UponIsCreature',  # internal
+    'VARSConceptName',  # internal
 ]
+
+# columns used while processing records that are not written to the output file
+INTERNAL_COLUMNS = ['IdentityReference', 'UponIsCreature', 'VARSConceptName']
+
+# the columns of the output file, in order
+OUTPUT_HEADERS = [column for column in HEADERS if column not in INTERNAL_COLUMNS]
 
 # Substrate code translations and grain size order
 SUB_CONCEPTS = {

@@ -724,7 +724,36 @@ annotations = [
 
 no_match = {"to_concept": "nomatch"}
 
-list_data = [
+# The sample records below are written as lists of values, in the column order HEADERS had when they were made.
+# row_to_dict turns each one into a record ({column name: value}) using that same order, kept here, so adding a
+# column to HEADERS later doesn't shift them.
+FIXTURE_COLUMNS = [
+    'SampleID', 'TrackingID', 'Citation', 'Repository', 'ScientificName', 'VernacularNameCategory',
+    'VernacularName', 'TaxonRank', 'AphiaID', 'LifeScienceIdentifier', 'Phylum', 'Class', 'Subclass', 'Order',
+    'Suborder', 'Family', 'Subfamily', 'Genus', 'Subgenus', 'Species', 'Subspecies', 'ScientificNameAuthorship',
+    'Morphospecies', 'CombinedNameID', 'Synonyms', 'IdentificationComments', 'IdentifiedBy', 'IdentificationDate',
+    'IdentificationQualifier', 'IdentificationVerificationStatus', 'Ocean', 'LargeMarineEcosystem', 'Country',
+    'FishCouncilRegion', 'Locality', 'Latitude', 'Longitude', 'DepthInMeters', 'DepthMethod',
+    'MinimumDepthInMeters', 'MaximumDepthInMeters', 'LocationComments', 'ObservationDate', 'ObservationTime',
+    'SurveyID', 'Vessel', 'PI', 'PIAffiliation', 'Purpose', 'SurveyComments', 'Station', 'EventID',
+    'SamplingEquipment', 'VehicleName', 'SampleAreaInSquareMeters', 'footprintWKT', 'footprintSRS',
+    'IndividualCount', 'CategoricalAbundance', 'Density', 'Cover', 'VerbatimSize', 'MinimumSize', 'MaximumSize',
+    'WeightInKg', 'Condition', 'AssociatedTaxa', 'OccurrenceComments', 'LocationAccuracy', 'NavType', 'OtherData',
+    'Habitat', 'Substrate', 'CMECSGeoForm', 'Temperature', 'Salinity', 'Oxygen', 'RecordType', 'ImageFilePath',
+    'HighlightImageFilePath', 'DataProvider', 'DataContact', 'Modified', 'WebSite', 'EntryDate', 'Reporter',
+    'ReporterEmail', 'ReporterComments', 'BoundingBoxID', 'IdentityReference', 'UponIsCreature', 'VARSConceptName'
+]
+
+
+def row_to_dict(row: list) -> dict:
+    return dict(zip(FIXTURE_COLUMNS, row, strict=True))
+
+
+def rows_to_dicts(rows: list) -> list:
+    return [row_to_dict(row) for row in rows]
+
+
+sample_record = row_to_dict([
     'Deep_Discoverer_14040203_00:33:49',
     'b4f72dce-847f-4c44-3d67-9c03dd01d41e',
     '',
@@ -816,7 +845,7 @@ list_data = [
     -1,
     False,
     'NA',
-]
+])
 
 taxon_rank_no_match = {
     'Superdomain': 'Biota',
@@ -846,7 +875,7 @@ taxon_rank_match = {
     'Species': 'Desmophyllum dianthus'
 }
 
-sample_report_records = [
+sample_report_records = rows_to_dicts([
     ['Hercules_1341885_08:13:43', '5a0802e6-5010-4667-0f64-7898734fd71e', '',
      'Ocean Exploration Trust | University of Hawaii Deep-sea Animal Research Center', 'Ophiuroidea', 'NA',
      'brittle stars | brittlestars', 'Class', 123084, 'urn:lsid:marinespecies.org:taxname:123084', 'Echinodermata',
@@ -940,9 +969,9 @@ sample_report_records = [
      'https://hurlimage.soest.hawaii.edu/SupplementalPhotos/Hphotos/NA134photos/H1885/cam1_20211120083251.png', 'NA',
      'Ocean Exploration Trust; University of Hawaiʻi', 'Bingo, Sarah; sarahr6@hawaii.edu', '2023-04-06',
      'https://nautiluslive.org/cruise/na134', '', 'Bingo, Sarah', 'sarahr6@hawaii.edu', 'NA', 'NA',  1, False, 'Demospongiae']
-]
+])
 
-sample_report_records_collapsed = [
+sample_report_records_collapsed = rows_to_dicts([
     ['Hercules_1341885_08:13:43', '5a0802e6-5010-4667-0f64-7898734fd71e', '',
      'Ocean Exploration Trust | University of Hawaii Deep-sea Animal Research Center', 'Ophiuroidea', 'NA',
      'brittle stars | brittlestars', 'Class', 123084, 'urn:lsid:marinespecies.org:taxname:123084', 'Echinodermata',
@@ -1017,7 +1046,7 @@ sample_report_records_collapsed = [
      'https://hurlimage.soest.hawaii.edu/SupplementalPhotos/Hphotos/NA134photos/H1885/cam1_20211120083251.png', 'NA',
      'Ocean Exploration Trust; University of Hawaiʻi', 'Bingo, Sarah; sarahr6@hawaii.edu', '2023-04-06',
      'https://nautiluslive.org/cruise/na134', '', 'Bingo, Sarah', 'sarahr6@hawaii.edu', 'NA', 'NA', 1, False, 'Demospongiae']
-]
+])
 
 sample_concepts = {
     "Amphipoda": {},
@@ -1026,7 +1055,7 @@ sample_concepts = {
     "Scleralcyonacea": {}
 }
 
-sample_records_for_associates = [
+sample_records_for_associates = rows_to_dicts([
     ['Hercules_1341883_03:56:46', '4aac8d66-bbb7-478d-1f69-9ab7571cd71e', '',
      'Ocean Exploration Trust | University of Hawaii Deep-sea Animal Research Center', 'Amphipoda', 'NA',
      'amphipods | beach hoppers | sand hoppers | scuds and relatives', 'Order', 1135,
@@ -1435,7 +1464,7 @@ sample_records_for_associates = [
      'Ocean Exploration Trust; University of Hawaiʻi', 'Bingo, Sarah; sarahr6@hawaii.edu', '2023-04-06',
      'https://nautiluslive.org/cruise/na134', '', 'Bingo, Sarah', 'sarahr6@hawaii.edu', 'NA', 'NA', -1, True,
      'Ophiacanthidae'],
-]
+])
 
 taxon_tree = {
     "AphiaID": 1,

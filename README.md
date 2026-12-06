@@ -38,11 +38,7 @@ Notes:
 
 ### Modifications and Updates
 
-**Adding columns**: To add a new column to the output file, some modifications must be made to the source code:
-
-1. In `util/constants.py`, add the new column name to the desired location in the `HEADERS` variable. Adjust the number comments to the right of each column name to reflect the newly inserted column. 
-2. In the same file, adjust the column number variables above the `HEADERS` variable to reflect the shifted column numbers.
-3. Make sure the new column comes before `IdentityReference`. The last three columns in `HEADERS` (`IdentityReference`, `UponIsCreature` and `VARSConceptName`) are only used internally and are left out of the output file.
+**Adding columns**: To add a new column to the output file, add the new column name to the desired location in the `HEADERS` variable in `util/constants.py`. (Columns that are only needed while processing, and shouldn't be written to the output file, are also listed in `INTERNAL_COLUMNS`.)
 
 At this point, the output file should contain the newly added column in the correct place, with each field populated with `NA`. To populate the field with the correct data, modifications must be made to `format_and_output.py` and/or `annotation/annotation_row.py`.
 
@@ -85,4 +81,4 @@ annotation_row.set_time_elapsed()
 
 The output file will now populate the field with the correct value.
 
-_Note_: adding a column will break some of the unit tests - specifically the `collapse_id_records` and `find_associated_taxa` tests in `test/test_functions.py`. You can either add the new column to the test data (`sample_report_records`, `sample_report_records_collapsed`, and `sample_records_for_associates` in `test/data_for_tests.py`) or you can ignore these errors.
+_Note_: adding a column changes the output, so the full-run tests in `test/test_full_run.py` will fail until you update their expected files with `UPDATE_EXPECTED=1 pytest test/test_full_run.py`.
