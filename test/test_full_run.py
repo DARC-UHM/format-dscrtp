@@ -74,10 +74,7 @@ def workspace(tmp_path, monkeypatch):
     sets the reporter, and fake HTTP.
     """
     os.makedirs(tmp_path / 'reference')
-    with open(tmp_path / 'reference' / 'Dives.csv', 'w', newline='', encoding='utf-8') as file:
-        writer = csv.writer(file)
-        writer.writerow(dive_dict.keys())
-        writer.writerow(dive_dict.values())
+    write_dives_csv(tmp_path)
 
     # point the cache location of every platform into the temporary folder, then save the concepts where the script
     # will look for them
@@ -108,6 +105,15 @@ def workspace(tmp_path, monkeypatch):
     os.makedirs(tmp_path / 'output')
     return SimpleNamespace(folder=tmp_path, output_folder=tmp_path / 'output', config_path=tmp_path / 'config.ini',
                            requested_urls=requested_urls)
+
+
+def write_dives_csv(folder, extra_columns: dict = None):
+    """ Writes reference/Dives.csv with the sample dive, plus any extra columns given. """
+    dive_row = {**dive_dict, **(extra_columns or {})}
+    with open(folder / 'reference' / 'Dives.csv', 'w', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        writer.writerow(dive_row.keys())
+        writer.writerow(dive_row.values())
 
 
 def write_sequence_names(path, dive_names: list):
@@ -199,6 +205,35 @@ def test_full_run_highlight_images(workspace, monkeypatch):
     assert os.getcwd() == str(workspace.folder)  # the script shouldn't change the working folder
     assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
     assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
+
+
+def output_coordinates(path) -> set:
+    """ The (Latitude, Longitude) pairs in an output file. """
+    rows = read_tsv(path)
+    latitude, longitude = rows[0].index('Latitude'), rows[0].index('Longitude')
+    return {(row[latitude], row[longitude]) for row in rows[1:]}
+
+
+def test_full_run_uhc_dive(workspace, monkeypatch):
+    # a dive in a sensitive area: no record may show its exact coordinates
+    write_dives_csv(workspace.folder, {'UHC_Flag': 'Y', 'UHC_lat': '21.3', 'UHC_long': '-157.8'})
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y', ''])
+    # records with no ancillary data at all have no coordinates (-999), as in any dive
+    assert output_coordinates(workspace.output_folder / 'full_run.tsv') == {('21.3', '-157.8'), ('-999', '-999')}
+    assert 'UHC_Flag' not in (workspace.output_folder / 'warnings.tsv').read_text(encoding='utf-8')
+
+
+def test_full_run_uhc_dive_missing_coordinates(workspace, monkeypatch):
+    # flagged, but UHC_long is blank: no coordinates at all, and one warning for the dive
+    write_dives_csv(workspace.folder, {'UHC_Flag': 'Y', 'UHC_lat': '21.3', 'UHC_long': ''})
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y', ''])
+    assert output_coordinates(workspace.output_folder / 'full_run.tsv') == {('-999', '-999')}
+    warnings = read_tsv(workspace.output_folder / 'warnings.tsv')
+    uhc_warnings = [row for row in warnings if 'UHC_Flag is set' in row[3]]
+    assert len(uhc_warnings) == 1
+    assert uhc_warnings[0][0] == DIVE_NAME
 
 
 def test_full_run_missing_dive(workspace, monkeypatch):

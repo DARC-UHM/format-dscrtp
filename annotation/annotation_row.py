@@ -7,7 +7,7 @@ from typing import Dict
 from annotation.timestamp_processor import TimestampProcessor
 from util.constants import NULL_VAL_STRING, HEADERS, NULL_VAL_INT
 from util.functions import get_association, convert_username_to_name, get_associations_list, add_meters, \
-    translate_substrate_code, grain_size
+    translate_substrate_code, grain_size, has_uhc_flag, get_uhc_coordinates
 from util.terminal_output import Color
 
 
@@ -53,11 +53,12 @@ class AnnotationRow:
         self.columns['Cover'] = NULL_VAL_INT
         self.columns['WeightInKg'] = NULL_VAL_INT
 
-    def set_ancillary_data(self, warning_messages: list):
+    def set_ancillary_data(self, dive_info: dict, warning_messages: list):
         """
         Sets ancillary data from annotation object. Adds a warning message if ancillary data or lat/long data is
         missing.
 
+        :param dict dive_info: Information about the dive (imported from Dives.csv).
         :param list warning_messages: The list of warning messages to display at the end of the script.
         """
         if 'ancillary_data' not in self.annotation:
@@ -78,7 +79,12 @@ class AnnotationRow:
             self.columns['Salinity'] = NULL_VAL_INT
             self.columns['Oxygen'] = NULL_VAL_INT
             return
-        if 'latitude' in self.annotation['ancillary_data'] and 'longitude' in self.annotation['ancillary_data']:
+        if has_uhc_flag(dive_info):
+            # a dive in a sensitive area: use the UHC lat/long values from Dives.csv, never the exact ones (if they're
+            # missing, process_dive warns once for the whole dive)
+            uhc_coordinates = get_uhc_coordinates(dive_info) or (NULL_VAL_INT, NULL_VAL_INT)
+            self.columns['Latitude'], self.columns['Longitude'] = uhc_coordinates
+        elif 'latitude' in self.annotation['ancillary_data'] and 'longitude' in self.annotation['ancillary_data']:
             self.columns['Latitude'] = round(self.annotation['ancillary_data']['latitude'], 8)
             self.columns['Longitude'] = round(self.annotation['ancillary_data']['longitude'], 8)
             self.columns['VerbatimLatitude'] = self.annotation['ancillary_data']['latitude']

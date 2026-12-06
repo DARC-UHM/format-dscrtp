@@ -207,6 +207,13 @@ def process_dive(dive_name: str,
             f'{Color.YELLOW}No website found{Color.END} - Add to {Color.UNDERLINE}Dives.csv{Color.END}'
         ])
 
+    if has_uhc_flag(dive_dict) and get_uhc_coordinates(dive_dict) is None:
+        warning_messages.append([
+            dive_name, 'NA', 'NA',
+            f'{Color.RED}UHC_Flag is set but UHC_lat or UHC_long is missing, so no coordinates were output for this '
+            f'dive{Color.END} - Add them to {Color.UNDERLINE}Dives.csv{Color.END}'
+        ])
+
     dive_video_timestamps = get_video_time_ranges(media_list=report_json['media'])
 
     # iterate through all annotations for the dive and fill out the fields required by DSCRTP
@@ -228,7 +235,7 @@ def process_dive(dive_name: str,
         # populate simple data from annotation & Dives.csv
         annotation_row.set_sample_id(dive_name=dive_name)
         annotation_row.set_simple_static_data()
-        annotation_row.set_ancillary_data(warning_messages=warning_messages)
+        annotation_row.set_ancillary_data(dive_info=dive_dict, warning_messages=warning_messages)
         annotation_row.set_dive_info(dive_info=dive_dict)
 
         # get concept info: check WoRMS if specified by user OR if concept info missing from save file

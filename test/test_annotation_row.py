@@ -50,7 +50,7 @@ class TestAnnotationRow:
     def test_set_ancillary_data(self):
         test_row = AnnotationRow(annotation=annotations[1], reporter='test', reporter_email='test')
         warnings = []
-        test_row.set_ancillary_data(warnings)
+        test_row.set_ancillary_data(dive_info=dive_dict, warning_messages=warnings)
         assert test_row.columns['Latitude'] == round(38.793148973388, 8)
         assert test_row.columns['Longitude'] == round(-72.992393976812, 8)
         assert test_row.columns['VerbatimLatitude'] == 38.793148973388
@@ -60,7 +60,7 @@ class TestAnnotationRow:
     def test_set_ancillary_data_missing_location(self):
         test_row = AnnotationRow(annotation=annotations[0], reporter='test', reporter_email='test')
         warnings = []
-        test_row.set_ancillary_data(warnings)
+        test_row.set_ancillary_data(dive_info=dive_dict, warning_messages=warnings)
         assert test_row.columns['Latitude'] == NULL_VAL_INT
         assert test_row.columns['Longitude'] == NULL_VAL_INT
         assert test_row.columns['VerbatimLatitude'] == NULL_VAL_INT
@@ -70,8 +70,36 @@ class TestAnnotationRow:
     def test_set_ancillary_data_missing_data(self):
         test_row = AnnotationRow(annotation=annotations[5], reporter='test', reporter_email='test')
         warnings = []
-        test_row.set_ancillary_data(warnings)
+        test_row.set_ancillary_data(dive_info=dive_dict, warning_messages=warnings)
         assert len(warnings) == 1
+
+    def test_set_ancillary_data_uhc_dive(self):
+        # a dive in a sensitive area: the coordinates from Dives.csv are used instead of the exact ones
+        test_row = AnnotationRow(annotation=annotations[1], reporter='test', reporter_email='test')
+        warnings = []
+        uhc_dive = {**dive_dict, 'UHC_Flag': 'Y', 'UHC_lat': '21.3', 'UHC_long': '-157.8'}
+        test_row.set_ancillary_data(dive_info=uhc_dive, warning_messages=warnings)
+        assert test_row.columns['Latitude'] == '21.3'
+        assert test_row.columns['Longitude'] == '-157.8'
+        assert warnings == []
+
+    def test_set_ancillary_data_uhc_flag_blank(self):
+        # a blank UHC_Flag reaches the row as 'NA': the exact coordinates are used
+        test_row = AnnotationRow(annotation=annotations[1], reporter='test', reporter_email='test')
+        blank_uhc = {**dive_dict, 'UHC_Flag': NULL_VAL_STRING, 'UHC_lat': NULL_VAL_STRING, 'UHC_long': NULL_VAL_STRING}
+        test_row.set_ancillary_data(dive_info=blank_uhc, warning_messages=[])
+        assert test_row.columns['Latitude'] == round(38.793148973388, 8)
+        assert test_row.columns['Longitude'] == round(-72.992393976812, 8)
+
+    def test_set_ancillary_data_uhc_coordinates_missing(self):
+        # a flagged dive must never fall back to the exact coordinates
+        test_row = AnnotationRow(annotation=annotations[1], reporter='test', reporter_email='test')
+        warnings = []
+        missing_latitude = {**dive_dict, 'UHC_Flag': 'Y', 'UHC_lat': NULL_VAL_STRING, 'UHC_long': '-157.8'}
+        test_row.set_ancillary_data(dive_info=missing_latitude, warning_messages=warnings)
+        assert test_row.columns['Latitude'] == NULL_VAL_INT
+        assert test_row.columns['Longitude'] == NULL_VAL_INT
+        assert warnings == []  # warned about once for the whole dive, in process_dive
 
     def test_set_sample_id(self):
         test_row = AnnotationRow(annotation=annotations[1], reporter='test', reporter_email='test')
