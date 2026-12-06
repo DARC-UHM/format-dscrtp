@@ -26,8 +26,8 @@ _Requires Python ≥ 3.9_
 4. The script will prompt `Should the program load previously encountered concept names from a saved file for a faster runtime?
 (Y: Use the file; N: Use WoRMS and overwrite the file)`. If this is your first time running the script, no matter what you enter here, the script will use WoRMS to download current taxa information. This will take about 20 minutes, depending on the number of records to be processed. If you have run the script before, you can enter `y` to skip this process.
 5. The script will then prompt `Name of output file (without the .tsv file extension):`. Enter any name.
-6. The next prompt is `Path to folder of output files:`. Enter the path you want the formatted output files to be saved. Note: Using `~/` does not work on MacOS, use `/Users/[username]/` instead.
-7. The final prompt is `Path to a list of sequence names:`. Enter the path to the list of dive sequences you want to process. You can use the example file in this repository `references/test_sequences.csv` or use your own list of sequence names.
+6. The next prompt is `Path to folder of output files:`. Enter the path you want the formatted output files to be saved. This can be a full path (e.g. `/Users/[username]/Desktop`), a path starting with `~/`, or a path relative to the directory you ran the script from.
+7. The final prompt is `Path to a list of sequence names:`. Enter the path to the list of dive sequences you want to process. You can use the example file in this repository `reference/test_sequences.csv` or use your own list of sequence names.
 8. The script will run and output the formatted data as a tsv file.
 
 Notes: 

@@ -81,8 +81,11 @@ with open('reference/Dives.csv', 'r', encoding='utf-8') as dive_csv:
         dive_info.append(row)
 
 output_file_name = OUTPUT_FILE_NAME or input('Name of output file (without the .tsv file extension: ')
-output_file_path = OUTPUT_FILE_PATH or input('Path to folder of output files: ')
-sequence_names_path = SEQUENCE_NAMES_PATH or input('Path to a list of sequence names: ')
+# Paths are made absolute here, so relative paths and '~' are read from the folder the script was started in
+output_file_path = OUTPUT_FILE_PATH or input('Path to folder of output files: ').strip()
+output_file_path = os.path.abspath(os.path.expanduser(output_file_path))
+sequence_names_path = SEQUENCE_NAMES_PATH or input('Path to a list of sequence names: ').strip()
+sequence_names_path = os.path.abspath(os.path.expanduser(sequence_names_path))
 save_highlight_images = SAVE_HIGHLIGHT_IMAGES or input('Download highlight images? (y/n): ').lower() in ['y', 'yes']
 
 # Decide whether to output only localizations or only regular annotations
@@ -95,8 +98,7 @@ concepts = {}
 
 if load_concepts:
     try:
-        os.chdir(save_folder)
-        with open('concepts.json') as file:
+        with open(os.path.join(save_folder, 'concepts.json')) as file:
             concepts = json.load(file)
     except FileNotFoundError:
         print('No concepts file found, using WoRMS instead.')
@@ -302,13 +304,10 @@ for dive_name in sequence_names:
 
 # Save everything to output file
 print('\nSaving output file...')
-os.chdir(save_folder)
-
-with open('concepts.json', 'w') as file:
+with open(os.path.join(save_folder, 'concepts.json'), 'w') as file:
     json.dump(concepts, file)
-os.chdir(output_file_path)
 
-with open(output_file_name + '.tsv', 'w', newline='', encoding='utf-8') as file:
+with open(os.path.join(output_file_path, output_file_name + '.tsv'), 'w', newline='', encoding='utf-8') as file:
     csv_writer = csv.writer(file, delimiter='\t')
     csv_writer.writerow(HEADERS[:len(HEADERS) - 3])  # all headers except the last 3
     for record in full_report_records:
@@ -321,7 +320,8 @@ print(f'\n{Color.YELLOW}There are {len(warning_messages)} warning messages.{Colo
 
 # Print warning messages
 if len(warning_messages) > 0:
-    with open('warnings.tsv', 'w') as file:
+    warnings_file_path = os.path.join(output_file_path, 'warnings.tsv')
+    with open(warnings_file_path, 'w', newline='', encoding='utf-8') as file:
         csv_writer = csv.writer(file, delimiter='\t')
         csv_writer.writerow(['Sample ID', 'Concept Name', 'UUID', 'Message'])
         for message in warning_messages:
@@ -332,7 +332,7 @@ if len(warning_messages) > 0:
                                    .replace(Color.RED, '').replace(Color.UNDERLINE, ''))
             csv_writer.writerow(raw_message)
 
-    print(f'{Color.BOLD}Warnings saved to: {Color.END}{Color.UNDERLINE}{OUTPUT_FILE_PATH}/warnings.tsv{Color.END}')
+    print(f'{Color.BOLD}Warnings saved to: {Color.END}{Color.UNDERLINE}{warnings_file_path}{Color.END}')
 
     print(f'\nView messages in console?')
     view_messages = input('\nEnter "y" to view, or press enter to skip >> ').lower() in ['y', 'yes']

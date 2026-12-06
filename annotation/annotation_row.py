@@ -606,8 +606,8 @@ class AnnotationRow:
                 try:
                     res = requests.get(self.columns['ImageFilePath'])
                     if res.status_code == 200:
-                        os.chdir(output_file_path)
-                        with open(self.columns['ImageFilePath'].split('/')[-1], 'wb') as file:
+                        image_name = self.columns['ImageFilePath'].split('/')[-1]
+                        with open(os.path.join(output_file_path, image_name), 'wb') as file:
                             file.write(res.content)
                     else:
                         warning_messages.append([
