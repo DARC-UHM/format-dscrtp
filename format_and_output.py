@@ -90,7 +90,10 @@ sequence_names_path = os.path.abspath(os.path.expanduser(sequence_names_path))
 save_highlight_images = SAVE_HIGHLIGHT_IMAGES or input('Download highlight images? (y/n): ').lower() in ['y', 'yes']
 
 # Decide whether to output only localizations or only regular annotations
-output_type = input('Output regular annotations or localizations? (enter "r" for regular or "l" for localizations): ').lower()
+output_type = ''
+while output_type not in ['r', 'l']:
+    output_type = input('Output regular annotations or localizations? '
+                        '(enter "r" for regular or "l" for localizations): ').strip().lower()
 
 # Decide whether to load or overwrite concepts
 load_concepts = input(Messages.LOAD_CONCEPTS_PROMPT).lower() in ['y', 'yes']
