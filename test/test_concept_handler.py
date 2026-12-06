@@ -176,6 +176,34 @@ class TestConceptHandler:
         assert test_concept.scientific_name == 'Malacalcyonacea'
         assert test_concept.taxon_rank == 'Order'
 
+    @patch('concept.concept_handler.requests.get')
+    def test_find_accepted_record_no_phylum_in_vars_tree(self, mock_get):
+        # the VARS tree stops above phylum rank: the phylum search should give up instead of crashing
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {'children': [{'children': [{'children': [{'children': [
+            {'name': 'Animalia', 'rank': 'kingdom', 'children': [{'name': 'Bilateria', 'rank': 'subkingdom'}]}
+        ]}]}]}]}
+        test_handler = ConceptHandler(Concept('test'))
+        test_handler.find_accepted_record(
+            [{'phylum': 'Cnidaria', 'status': 'accepted'}, {'phylum': 'Bryozoa', 'status': 'accepted'}],
+            ['test'],
+        )
+        assert test_handler.phylum == ''
+        assert test_handler.found_worms_match is False
+
+    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    def test_check_status_unaccepted_valid_name_with_multiple_records(self, mock_get):
+        # WoRMS has several records for the valid name, so its phylum is looked up in VARS by that name
+        test_handler = ConceptHandler(Concept('test'))
+        test_handler.check_status({
+            'status': 'unaccepted', 'scientificname': 'old name', 'valid_name': 'Stolonifera'
+        })
+        requested_urls = [call.args[0] for call in mock_get.call_args_list]
+        assert 'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/Stolonifera' in requested_urls
+        assert test_handler.found_worms_match is True
+        assert test_handler.concept.aphia_id == 1609357
+        assert test_handler.concept.scientific_name == 'Malacalcyonacea'
+
     def test_check_status_accepted(self):
         test_handler = ConceptHandler(Concept('test'))
         test_handler.check_status({

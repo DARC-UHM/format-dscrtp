@@ -178,8 +178,8 @@ class ConceptHandler:
             if vars_tax_res.status_code == 200:
                 # this get us to kingdom
                 vars_tree = vars_tax_res.json()['children'][0]['children'][0]['children'][0]['children'][0]
-                while not self.phylum:
-                    # find the phylum in the response tree
+                while not self.phylum and vars_tree.get('children'):
+                    # find the phylum in the response tree (stop at the bottom if there is no phylum rank)
                     vars_tree = vars_tree['children'][0]
                     if 'rank' in vars_tree.keys() and vars_tree['rank'] == 'phylum':
                         self.phylum = vars_tree['name']
@@ -218,7 +218,7 @@ class ConceptHandler:
                                json_record['valid_name'] + '?like=false&marine_only=true&offset=1')
             if req.status_code == 200:
                 json_records = req.json()
-                self.find_accepted_record(json_records, json_record['valid_name'])
+                self.find_accepted_record(json_records, json_record['valid_name'].split(' '))
             else:
                 print(f'{Color.RED}{"No match" : <15}{Color.END}')
 
