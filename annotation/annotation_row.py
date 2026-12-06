@@ -47,13 +47,10 @@ class AnnotationRow:
 
         self.columns['EntryDate'] = ''  # this column is left blank, to be filled by DSCRTP admin
 
-        # these seven values are hardcoded for now, keeping columns in case of future update
+        # these values are hardcoded for now, keeping columns in case of future update
         self.columns['SampleAreaInSquareMeters'] = NULL_VAL_INT
         self.columns['Density'] = NULL_VAL_INT
         self.columns['Cover'] = NULL_VAL_INT
-        self.columns['WeightInKg'] = NULL_VAL_INT
-        self.columns['SampleAreaInSquareMeters'] = NULL_VAL_INT
-        self.columns['Density'] = NULL_VAL_INT
         self.columns['WeightInKg'] = NULL_VAL_INT
 
     def set_ancillary_data(self, warning_messages: list):
@@ -448,7 +445,7 @@ class AnnotationRow:
                     notes = get_association(self.annotation, 'observation notes')
                     if notes and 'dead' in notes['link_value']:
                         self.columns['Substrate'] += ' (dead)'
-                if upon['to_concept'] == 'orgcr':
+                elif upon['to_concept'] == 'orgcr':
                     self.columns['Substrate'] = 'Crustacea'
                     comment = get_association(self.annotation, 'comment')
                     if comment:
