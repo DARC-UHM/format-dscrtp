@@ -71,16 +71,17 @@ def workspace(tmp_path, monkeypatch):
         writer.writerow(dive_dict.keys())
         writer.writerow(dive_dict.values())
 
-    # the script keeps its cache in ~/Library/Application Support on a Mac and in %LOCALAPPDATA% on Windows
-    app_support_folder = tmp_path / 'home' / 'Library' / 'Application Support'
-    os.makedirs(app_support_folder / 'CTDProcess')
+    # point the cache location of every platform into the temporary folder, then save the concepts where the script
+    # will look for them
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    monkeypatch.setenv('LOCALAPPDATA', str(app_support_folder))
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'home' / 'AppData' / 'Local'))
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path / 'home' / '.cache'))
+    cache_folder = format_and_output.get_phylogeny_cache_folder()
     saved_concepts = dict(concepts)
     for annotation in annotations:
         if annotation['concept'] not in saved_concepts:
             saved_concepts[annotation['concept']] = placeholder_concept(annotation['concept'])
-    with open(app_support_folder / 'CTDProcess' / 'concepts.json', 'w') as file:
+    with open(os.path.join(cache_folder, 'concepts.json'), 'w') as file:
         json.dump(saved_concepts, file)
 
     requested_urls = []

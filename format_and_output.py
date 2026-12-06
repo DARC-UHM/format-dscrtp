@@ -107,16 +107,17 @@ def main():
 
 def get_phylogeny_cache_folder() -> str:
     """
-    Gets the folder where cache files are saved, creating it if needed (note: does not consider Linux file structure).
+    Gets the folder where cache files are saved, creating it if needed.
     """
     if os.name == 'nt':
-        # Windows
-        save_folder = os.getenv('LOCALAPPDATA')
+        base_folder = os.getenv('LOCALAPPDATA') or os.path.expanduser('~\\AppData\\Local')
+    elif sys.platform == 'darwin':
+        base_folder = os.path.expanduser('~/Library/Application Support')
     else:
-        # Mac
-        save_folder = f'{os.getenv("HOME")}/Library/Application Support'
-
-    phylogeny_cache_folder = os.path.join(save_folder, 'CTDProcess')
+        xdg_cache_home = os.getenv('XDG_CACHE_HOME')
+        # the XDG spec says a relative path should be ignored
+        base_folder = xdg_cache_home if xdg_cache_home and os.path.isabs(xdg_cache_home) else os.path.expanduser('~/.cache')
+    phylogeny_cache_folder = os.path.join(base_folder, 'CTDProcess')
     os.makedirs(phylogeny_cache_folder, exist_ok=True)
     print(f'\n{Color.BOLD}Saved cache files located in:{Color.END} {Color.UNDERLINE}{phylogeny_cache_folder}{Color.END}')
     return phylogeny_cache_folder
