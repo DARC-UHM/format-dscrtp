@@ -1,0 +1,16 @@
+Sample ID	Concept Name	UUID	Message
+Hercules_1341884_00:18:02	Plectranthias sp	b8e6c95b-3846-41f9-706e-f8c1b905c91e	No temperature measurement included in this record
+Hercules_1341884_00:18:02	Plectranthias sp	b8e6c95b-3846-41f9-706e-f8c1b905c91e	No salinity measurement included in this record
+Hercules_1341884_00:18:02	Plectranthias sp	b8e6c95b-3846-41f9-706e-f8c1b905c91e	No oxygen measurement included in this record
+Hercules_1341884_00:18:02	Plectranthias sp	b8e6c95b-3846-41f9-706e-f8c1b905c91e	An identity-reference exists for this record, but it is empty
+Hercules_1341884_13:50:40	Nemichthys scolopaceus cf	eb288157-9e2c-4fcf-1863-3c2be5ddd31e	Missing s1
+Hercules_1341884_13:52:24	none	673754bb-81c7-4866-8362-1dfc4e5bd41e	No temperature measurement included in this record
+Hercules_1341884_13:52:24	none	673754bb-81c7-4866-8362-1dfc4e5bd41e	No salinity measurement included in this record
+Hercules_1341884_13:52:24	none	673754bb-81c7-4866-8362-1dfc4e5bd41e	No oxygen measurement included in this record
+Hercules_1341884_15:02:21	Cyclothone sp	034e6380-f1d0-4e16-c86d-32c7e15dd41e	No ancillary data found for this record
+Hercules_1341884_20:06:26	Chaceon quinquedens	0059f860-4799-485f-c06c-5830e5ddd31e	No location data found for this record
+Hercules_1341884_14:13:23	Etmopteridae	080118db-baa2-468a-d06a-144249c1d41e	No depth data found for this record
+Hercules_1341884_08:07:00	Trissopathes sp	26d38322-b92b-4211-596d-24bed2bcda1e	Dead animal reported
+Hercules_1341884_08:07:00	Trissopathes sp	26d38322-b92b-4211-596d-24bed2bcda1e	Missing s1 or could not parse substrate code: to_concept: fail s1, link_value: nil
+Hercules_1341884_09:07:25	Trissopathes sp	24e9a5d5-b65e-4926-ee65-30cad2bcda1e	"Unable to parse size string: ""51000000 cm"""
+Hercules_1341884_14:57:09	Narella sp	42c8308b-a92b-4105-c86a-9affd2bcda1e | NA134-158-B-MCZ	"""some creature"" is host for this record, but that concept name was not found in concepts."

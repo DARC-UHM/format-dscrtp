@@ -1,0 +1,176 @@
+"""
+Runs format_and_output.main() from start to finish and compares its output files with the expected ones in
+test/full_run/. The HURLSTOR response is faked from the sample annotations, the concepts come from a saved concepts file
+(so WoRMS is never queried), and the script runs in a temporary folder with its own Dives.csv and cache folder.
+
+After an intentional change to the output, update the expected files with:
+    UPDATE_EXPECTED=1 pytest test/test_full_run.py
+"""
+
+import copy
+import csv
+import json
+import os
+from types import SimpleNamespace
+
+import pytest
+import requests
+
+import format_and_output
+from test.data_for_tests import annotations, concepts, dive_dict
+from util.constants import NULL_VAL_INT, NULL_VAL_STRING
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXPECTED_FOLDER = os.path.join(REPO_ROOT, 'test', 'full_run')
+DIVE_NAME = dive_dict['DIVENUMBER']
+DIVE_URL = f'http://hurlstor.soest.hawaii.edu:8086/query/dive/{DIVE_NAME.replace(" ", "%20")}'
+
+
+class FakeDiveResponse:
+    """ The HURLSTOR response for DIVE_NAME, built from the sample annotations. """
+    status_code = 200
+
+    def __init__(self):
+        dive_annotations = copy.deepcopy(annotations)
+        for annotation in dive_annotations:
+            annotation.setdefault('image_references', [])  # HURLSTOR always includes this, the sample data doesn't
+        # one long video covering some of the annotations, so both 'video observation' and 'still image' are output
+        media = [{'video_name': 'test video', 'start_timestamp': '2014-09-05T14:00:00Z', 'duration_millis': 7200000}]
+        self._json = {'annotations': dive_annotations, 'media': media}
+
+    def json(self):
+        return self._json
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeImageResponse:
+    """ A highlight image download. """
+    status_code = 200
+    content = b'fake image'
+
+
+def placeholder_concept(concept_name: str) -> dict:
+    """ A saved-concept entry for sample concepts that aren't in the concepts fixture. """
+    return {
+        'scientific_name': concept_name, 'aphia_id': NULL_VAL_INT, 'authorship': NULL_VAL_STRING, 'synonyms': [],
+        'taxon_rank': NULL_VAL_STRING, 'taxon_ranks': {}, 'descriptors': [], 'vernacular_name': NULL_VAL_STRING,
+    }
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    """ A temporary folder to run the script in, with reference/Dives.csv, a saved concepts file and fake HTTP. """
+    os.makedirs(tmp_path / 'reference')
+    with open(tmp_path / 'reference' / 'Dives.csv', 'w', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        writer.writerow(dive_dict.keys())
+        writer.writerow(dive_dict.values())
+
+    # the script keeps its cache in ~/Library/Application Support on a Mac and in %LOCALAPPDATA% on Windows
+    app_support_folder = tmp_path / 'home' / 'Library' / 'Application Support'
+    os.makedirs(app_support_folder / 'CTDProcess')
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    monkeypatch.setenv('LOCALAPPDATA', str(app_support_folder))
+    saved_concepts = dict(concepts)
+    for annotation in annotations:
+        if annotation['concept'] not in saved_concepts:
+            saved_concepts[annotation['concept']] = placeholder_concept(annotation['concept'])
+    with open(app_support_folder / 'CTDProcess' / 'concepts.json', 'w') as file:
+        json.dump(saved_concepts, file)
+
+    requested_urls = []
+
+    def fake_get(url, *args, **kwargs):
+        requested_urls.append(url)
+        if url.startswith('https://hurlimage.soest.hawaii.edu/'):
+            return FakeImageResponse()
+        assert url == DIVE_URL, f'unexpected request: {url}'
+        return FakeDiveResponse()
+
+    monkeypatch.setattr(requests, 'get', fake_get)
+    monkeypatch.chdir(tmp_path)
+    os.makedirs(tmp_path / 'output')
+    return SimpleNamespace(folder=tmp_path, output_folder=tmp_path / 'output', requested_urls=requested_urls)
+
+
+def write_sequence_names(path, dive_names: list):
+    with open(path, 'w', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        writer.writerow(['OID', 'Dive_Sequence_Number'])
+        for i, dive_name in enumerate(dive_names, start=1):
+            writer.writerow([i, dive_name])
+
+
+def run_script(monkeypatch, answers: list):
+    """ Runs the script, answering its prompts in order. Any hardcoded values at the top of the script are cleared. """
+    answers = iter(answers)
+    monkeypatch.setattr('builtins.input', lambda prompt='': next(answers))
+    monkeypatch.setattr(format_and_output, 'OUTPUT_FILE_NAME', '')
+    monkeypatch.setattr(format_and_output, 'OUTPUT_FILE_PATH', '')
+    monkeypatch.setattr(format_and_output, 'SEQUENCE_NAMES_PATH', '')
+    monkeypatch.setattr(format_and_output, 'SAVE_HIGHLIGHT_IMAGES', False)
+    format_and_output.main()
+
+
+def read_tsv(path) -> list:
+    """ Reads a .tsv file, replacing the 'Modified' column (today's date) so the output can be compared. """
+    with open(path, newline='', encoding='utf-8') as file:
+        rows = list(csv.reader(file, delimiter='\t'))
+    if 'Modified' in rows[0]:
+        modified = rows[0].index('Modified')
+        for row in rows[1:]:
+            row[modified] = 'TODAY'
+    return rows
+
+
+def assert_matches_expected(actual_path, expected_name: str):
+    actual = read_tsv(actual_path)
+    expected_path = os.path.join(EXPECTED_FOLDER, expected_name)
+    if os.environ.get('UPDATE_EXPECTED'):
+        with open(expected_path, 'w', newline='', encoding='utf-8') as file:
+            csv.writer(file, delimiter='\t').writerows(actual)
+    assert actual == read_tsv(expected_path)
+
+
+def test_full_run(workspace, monkeypatch):
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    run_script(monkeypatch, [
+        'full_run',                    # output file name
+        str(workspace.output_folder),  # output folder
+        'sequences.csv',               # sequence list (relative to the folder the script runs in)
+        'n',                           # download highlight images?
+        'r',                           # regular annotations or localizations?
+        'y',                           # load saved concepts?
+        '',                            # view warnings in the console?
+    ])
+    assert workspace.requested_urls == [DIVE_URL]
+    assert sorted(os.listdir(workspace.output_folder)) == ['full_run.tsv', 'warnings.tsv']
+    assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
+    assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
+
+
+def test_full_run_highlight_images(workspace, monkeypatch):
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'y', 'r', 'y', ''])
+    image_urls = [url for url in workspace.requested_urls if url != DIVE_URL]
+    assert image_urls  # the sample annotations include one highlight image
+    image_folder = workspace.output_folder / 'highlight-images'
+    assert sorted(os.listdir(image_folder)) == sorted(url.split('/')[-1] for url in image_urls)
+    assert (image_folder / image_urls[0].split('/')[-1]).read_bytes() == b'fake image'
+    assert os.getcwd() == str(workspace.folder)  # the script shouldn't change the working folder
+    assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
+    assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
+
+
+def test_full_run_missing_dive(workspace, monkeypatch):
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME, 'Nonexistent 123'])
+    with pytest.raises(SystemExit) as exit_info:
+        run_script(monkeypatch, ['missing_dive', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y'])
+    assert exit_info.value.code == 1
+    assert workspace.requested_urls == []
+    assert os.listdir(workspace.output_folder) == []
