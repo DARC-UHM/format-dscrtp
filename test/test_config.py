@@ -33,7 +33,7 @@ class TestLoadConfig:
 
     def test_no_config_file_asks_everything(self, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)
-        asked = answer_prompts(monkeypatch, ['NA134', 'out', 'seqs.csv', 'y', 'l', 'n', 'Doe, Jane', 'jane@example.com'])
+        asked = answer_prompts(monkeypatch, ['NA134', 'out', 'seqs.csv', 'y', 'l', 'Doe, Jane', 'jane@example.com', 'n'])
         options = load_config(str(tmp_path / 'config.ini'))
         assert len(asked) == 8
         assert options == Config(
@@ -139,3 +139,30 @@ class TestExampleConfig:
         assert options.output_file_path == '/Users/darc/Desktop/AnnotationExtracts'
         assert options.output_type == 'r'
         assert options.reporter == 'Doe, Jane'
+
+
+class TestShowConfig:
+
+    def test_shows_every_setting_like_config_ini(self):
+        options = Config(
+            output_file_name='NA134',
+            output_file_path='/data/out',
+            sequence_names_path='/data/seqs.csv',
+            save_highlight_images=False,
+            output_type='l',
+            load_concepts=True,
+            reporter='Doe, Jane',
+            reporter_email='jane@example.com',
+            show_warnings=None,
+        )
+        assert str(options) == (
+            'Output file name:      NA134\n'
+            'Output folder:         /data/out\n'
+            'Sequence names file:   /data/seqs.csv\n'
+            'Save highlight images: no\n'
+            'Annotation type:       localization\n'
+            'Load saved concepts:   yes\n'
+            'Show warnings:         (ask at the end)\n'
+            'Reporter name:         Doe, Jane\n'
+            'Reporter email:        jane@example.com'
+        )

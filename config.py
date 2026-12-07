@@ -34,6 +34,24 @@ class Config:
     reporter_email: str
     show_warnings: Optional[bool] = None  # whether to print the warnings at the end (None: ask then)
 
+    def __str__(self) -> str:
+        config_vals = {
+            'Output file name:': self.output_file_name,
+            'Output folder:': self.output_file_path,
+            'Sequence names file:': self.sequence_names_path,
+            'Save highlight images:': format_yes_no(self.save_highlight_images),
+            'Annotation type:': 'regular' if self.output_type == 'r' else 'localization',
+            'Load saved concepts:': format_yes_no(self.load_concepts),
+            'Show warnings:': '(ask at the end)' if self.show_warnings is None else format_yes_no(self.show_warnings),
+            'Reporter name:': self.reporter,
+            'Reporter email:': self.reporter_email,
+        }
+        width = max(len(setting) for setting in config_vals)
+        lines = []
+        for key, value in config_vals.items():
+            lines += [f'{key:<{width}} {value}']
+        return '\n'.join(lines)
+
 
 def load_config(config_file_path: Optional[str] = None) -> Config:
     """
@@ -62,12 +80,12 @@ def load_config(config_file_path: Optional[str] = None) -> Config:
         output_type = input('Output regular annotations or localizations? '
                             '(enter "r" for regular or "l" for localizations): ').strip().lower()
 
+    reporter = settings.get('name') or input('Reporter name (Last, First): ').strip()
+    reporter_email = settings.get('email') or input('Reporter email: ').strip()
+
     # Decide whether to load or overwrite concepts
     if load_concepts is None:
         load_concepts = input(Messages.LOAD_CONCEPTS_PROMPT).lower() in ['y', 'yes']
-
-    reporter = settings.get('name') or input('Reporter name (Last, First): ').strip()
-    reporter_email = settings.get('email') or input('Reporter email: ').strip()
 
     return Config(
         output_file_name=output_file_name,
@@ -134,6 +152,10 @@ def parse_annotation_type(settings: dict, config_file_path: str) -> Optional[str
     if value.lower() not in output_types:
         config_error(config_file_path, f'annotation_type must be regular or localization (it is "{value}")')
     return output_types[value.lower()]
+
+
+def format_yes_no(value: bool) -> str:
+    return 'yes' if value else 'no'
 
 
 def config_error(config_file_path: str, message: str):

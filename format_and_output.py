@@ -30,6 +30,7 @@ from util.terminal_output import Color, Messages
 def main():
     dive_info_headers, dive_info = load_dive_info()
     options = load_config()
+    print(f'\n{Color.BOLD}Settings:{Color.END}\n{options}')
 
     phylogeny_cache_folder = get_phylogeny_cache_folder()
     concepts = load_saved_concepts(phylogeny_cache_folder) if options.load_concepts else {}

@@ -176,7 +176,7 @@ def test_full_run(workspace, monkeypatch):
     assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
 
 
-def test_full_run_from_config(workspace, monkeypatch):
+def test_full_run_from_config(workspace, monkeypatch, capsys):
     # every setting is in config.ini, so the script shouldn't ask anything
     write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
     write_config(workspace.config_path, {
@@ -189,6 +189,10 @@ def test_full_run_from_config(workspace, monkeypatch):
         'show_warnings': 'no',
     })
     run_script(monkeypatch, [])  # no answers to give
+    # the settings are shown before the run starts, with the folders as full paths
+    printed = capsys.readouterr().out
+    assert f'Output folder:' in printed
+    assert str(workspace.output_folder) in printed
     assert sorted(os.listdir(workspace.output_folder)) == ['full_run.tsv', 'warnings.tsv']
     assert_matches_expected(workspace.output_folder / 'full_run.tsv', 'expected_output.tsv')
     assert_matches_expected(workspace.output_folder / 'warnings.tsv', 'expected_warnings.tsv')
