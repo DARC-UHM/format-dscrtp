@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
-title: "format-dscrtp"
-abstract: "Process for formatting VARS annotations for final submission to DSCRTP."
-version: 1.0.0
-date-released: 2026-12-04
+title: "Format VARS to DSCRTP"
+abstract: "Process for formatting VARS annotations for submission to DSCRTP."
+version: 1.0.1
+date-released: 2026-12-06
 authors:
   - family-names: Godfrey
     given-names: Robert
