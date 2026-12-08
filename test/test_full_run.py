@@ -12,6 +12,7 @@ import copy
 import csv
 import json
 import os
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -238,6 +239,33 @@ def test_full_run_uch_dive_missing_coordinates(workspace, monkeypatch):
     uch_warnings = [row for row in warnings if 'UCH_Flag is set' in row[3]]
     assert len(uch_warnings) == 1
     assert uch_warnings[0][0] == DIVE_NAME
+
+
+def test_full_run_saves_concepts_as_it_goes(workspace, monkeypatch):
+    # WoRMS stops responding on the third concept: the two looked up before it should already be saved
+    looked_up = []
+
+    def fake_fetch_concept_info(concept_name, warning_messages):
+        if len(looked_up) == 2:
+            sys.exit('WoRMS is not responding')
+        looked_up.append(concept_name)
+        return placeholder_concept(concept_name)
+
+    monkeypatch.setattr(format_and_output, 'fetch_concept_info', fake_fetch_concept_info)
+    write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
+    with pytest.raises(SystemExit):
+        run_script(monkeypatch, [
+            'full_run',                    # output file name
+            str(workspace.output_folder),  # output folder
+            'sequences.csv',               # sequence list
+            'n',                           # download highlight images?
+            'r',                           # regular annotations or localizations?
+            'n',                           # load saved concepts? no, so every concept is looked up
+        ])
+    concepts_file_path = os.path.join(format_and_output.get_phylogeny_cache_folder(), 'concepts.json')
+    with open(concepts_file_path) as file:
+        assert json.load(file) == {concept_name: placeholder_concept(concept_name) for concept_name in looked_up}
+    assert not os.path.exists(concepts_file_path + '.tmp')
 
 
 def test_full_run_missing_dive(workspace, monkeypatch):

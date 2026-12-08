@@ -33,6 +33,7 @@ def main():
     print(f'\n{Color.BOLD}Settings:{Color.END}\n{options}')
 
     phylogeny_cache_folder = get_phylogeny_cache_folder()
+    concepts_file_path = os.path.join(phylogeny_cache_folder, 'concepts.json')
     concepts = load_saved_concepts(phylogeny_cache_folder) if options.load_concepts else {}
     sequence_names = load_sequence_names(options.sequence_names_path)
 
@@ -54,6 +55,7 @@ def main():
             dive_row=dive_rows[dive_name],
             dive_info_headers=dive_info_headers,
             concepts=concepts,
+            concepts_file_path=concepts_file_path,
             options=options,
             geoform=geoform,
             warning_messages=warning_messages,
@@ -63,8 +65,7 @@ def main():
 
     # Save everything to output file
     print('\nSaving output file...')
-    with open(os.path.join(phylogeny_cache_folder, 'concepts.json'), 'w') as file:
-        json.dump(concepts, file)
+    save_concepts(concepts=concepts, concepts_file_path=concepts_file_path)
 
     write_output_file(full_report_records=full_report_records, options=options)
     print(f'\n{Color.YELLOW}There are {len(warning_messages)} warning messages.{Color.END}\n')
@@ -118,6 +119,17 @@ def load_saved_concepts(phylogeny_cache_folder: str) -> dict:
         return {}
 
 
+def save_concepts(concepts: dict, concepts_file_path: str):
+    """
+    Saves the concepts looked up so far, so the next run can load them instead of looking them up again. Writes to a
+    temporary file first, so a run stopped partway through saving can't leave a half-written concepts.json.
+    """
+    temp_file_path = concepts_file_path + '.tmp'
+    with open(temp_file_path, 'w') as file:
+        json.dump(concepts, file)
+    os.replace(temp_file_path, concepts_file_path)
+
+
 def load_sequence_names(sequence_names_path: str) -> list:
     """
     Loads the list of video sequence names to query.
@@ -158,12 +170,13 @@ def process_dive(dive_name: str,
                  dive_row: list,
                  dive_info_headers: list,
                  concepts: dict,
+                 concepts_file_path: str,
                  options: Config,
                  geoform: Geoform,
                  warning_messages: list) -> list:
     """
-    Fetches a dive's annotations and turns them into output records. Looks up concepts that aren't in `concepts` yet and
-    adds them to it.
+    Fetches a dive's annotations and turns them into output records. Looks up concepts that aren't in `concepts` yet,
+    adds them to it, and saves it to `concepts_file_path` after each one.
     """
     first_round = True  # to print header in terminal
     report_records = []  # array of concepts records for the dive
@@ -246,6 +259,8 @@ def process_dive(dive_name: str,
                     first_round = False
                     print(Messages.WORMS_HEADER)
                 concepts[concept_name] = fetch_concept_info(concept_name=concept_name, warning_messages=warning_messages)
+                # save now, so a run that stops partway keeps the concepts it already looked up
+                save_concepts(concepts=concepts, concepts_file_path=concepts_file_path)
 
             annotation_row.set_concept_info(concepts=concepts, warning_messages=warning_messages)  # populate annotation row object with concept info
 
