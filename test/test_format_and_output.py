@@ -1,7 +1,25 @@
 import os
 import sys
+from unittest.mock import patch
+
+import pytest
+import requests
 
 import format_and_output
+
+
+class TestFetchConceptInfo:
+
+    @patch('util.network.get', side_effect=requests.exceptions.RetryError('too many 503 error responses'))
+    def test_stops_when_worms_keeps_failing(self, mock_get):
+        with pytest.raises(SystemExit) as stop:
+            format_and_output.fetch_concept_info(concept_name='Myctophidae', warning_messages=[])
+        assert 'Myctophidae' in str(stop.value.code)
+
+    @patch('util.network.get', side_effect=requests.exceptions.ConnectionError('Remote end closed connection'))
+    def test_stops_when_connection_keeps_dropping(self, mock_get):
+        with pytest.raises(SystemExit):
+            format_and_output.fetch_concept_info(concept_name='Actinopterygii', warning_messages=[])
 
 
 class TestPhylogenyCacheFolder:

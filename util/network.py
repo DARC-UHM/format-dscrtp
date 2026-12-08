@@ -13,8 +13,7 @@ TIMEOUT_SECONDS = 60  # how long to wait for a server to respond before trying a
 _retry = Retry(
     total=5,
     backoff_factor=2,
-    status_forcelist=[429, 500, 502, 503, 504],
-    raise_on_status=False,  # after the last try, return the error response instead of raising
+    status_forcelist=[429, 500, 502, 503, 504],  # after the last try, these raise requests.exceptions.RetryError
 )
 _session = requests.Session()
 _session.mount('http://', HTTPAdapter(max_retries=_retry))

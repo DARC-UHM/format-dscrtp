@@ -314,12 +314,16 @@ def get_video_time_ranges(media_list: list) -> list[list[datetime]]:
 
 def fetch_concept_info(concept_name: str, warning_messages: list) -> dict:
     """
-    Looks up a concept in WoRMS and the VARS knowledge base.
+    Looks up a concept in WoRMS and the VARS knowledge base. Stops the run on repeated network failures.
     """
     concept = Concept(concept_name=concept_name)
-    cons_handler = ConceptHandler(concept=concept)
-    cons_handler.fetch_worms()
-    cons_handler.fetch_vars_synonyms(warning_messages=warning_messages)
+    try:
+        cons_handler = ConceptHandler(concept=concept)
+        cons_handler.fetch_worms()
+        cons_handler.fetch_vars_synonyms(warning_messages=warning_messages)
+    except requests.exceptions.RequestException as error:
+        sys.exit(f'\n\n{Color.RED}Stopping: could not look up "{concept_name}" because WoRMS or VARS is not '
+                 f'responding, even after several tries.{Color.END}\n{error}\n\nTry again later.')
     return {
         'scientific_name': concept.scientific_name,
         'aphia_id': concept.aphia_id,
