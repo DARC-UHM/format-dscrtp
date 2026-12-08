@@ -7,8 +7,8 @@ different.
 """
 
 # Define the file paths for the two TSV files
-test_file = '/Users/darc/Desktop/test.tsv'  # the file we want to test
-expected_file = '/Users/darc/Desktop/test1.tsv'  # the file we want to check against
+test_file = '/Users/rob/Desktop/TEST.tsv'  # the file we want to test
+expected_file = '/Users/rob/Desktop/AnnotationExtracts/TEST_5.tsv'  # the file we want to check against
 
 with open(test_file, "r", encoding='ISO-8859-1') as test, open(expected_file, 'r', encoding='ISO-8859-1') as expected:
     test_reader = csv.reader(test, delimiter="\t")

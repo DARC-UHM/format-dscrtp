@@ -7,7 +7,7 @@ from typing import Dict
 from annotation.timestamp_processor import TimestampProcessor
 from util.constants import NULL_VAL_STRING, HEADERS, NULL_VAL_INT
 from util.functions import get_association, convert_username_to_name, get_associations_list, add_meters, \
-    translate_substrate_code, grain_size, has_uhc_flag, get_uhc_coordinates
+    translate_substrate_code, grain_size, has_uch_flag, get_uch_coordinates
 from util.terminal_output import Color
 
 
@@ -79,11 +79,10 @@ class AnnotationRow:
             self.columns['Salinity'] = NULL_VAL_INT
             self.columns['Oxygen'] = NULL_VAL_INT
             return
-        if has_uhc_flag(dive_info):
-            # a dive in a sensitive area: use the UHC lat/long values from Dives.csv, never the exact ones (if they're
-            # missing, process_dive warns once for the whole dive)
-            uhc_coordinates = get_uhc_coordinates(dive_info) or (NULL_VAL_INT, NULL_VAL_INT)
-            self.columns['Latitude'], self.columns['Longitude'] = uhc_coordinates
+        if has_uch_flag(dive_info):
+            # use the UCH lat/long values from Dives.csv instead of the exact ones
+            uch_coordinates = get_uch_coordinates(dive_info) or (NULL_VAL_INT, NULL_VAL_INT)
+            self.columns['Latitude'], self.columns['Longitude'] = uch_coordinates
         elif 'latitude' in self.annotation['ancillary_data'] and 'longitude' in self.annotation['ancillary_data']:
             self.columns['Latitude'] = round(self.annotation['ancillary_data']['latitude'], 8)
             self.columns['Longitude'] = round(self.annotation['ancillary_data']['longitude'], 8)

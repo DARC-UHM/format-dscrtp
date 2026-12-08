@@ -218,26 +218,26 @@ def output_coordinates(path) -> set:
     return {(row[latitude], row[longitude]) for row in rows[1:]}
 
 
-def test_full_run_uhc_dive(workspace, monkeypatch):
+def test_full_run_uch_dive(workspace, monkeypatch):
     # a dive in a sensitive area: no record may show its exact coordinates
-    write_dives_csv(workspace.folder, {'UHC_Flag': 'Y', 'UHC_lat': '21.3', 'UHC_long': '-157.8'})
+    write_dives_csv(workspace.folder, {'UCH_Flag': 'Y', 'UCH_lat': '21.3', 'UCH_long': '-157.8'})
     write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
     run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y', ''])
     # records with no ancillary data at all have no coordinates (-999), as in any dive
     assert output_coordinates(workspace.output_folder / 'full_run.tsv') == {('21.3', '-157.8'), ('-999', '-999')}
-    assert 'UHC_Flag' not in (workspace.output_folder / 'warnings.tsv').read_text(encoding='utf-8')
+    assert 'UCH_Flag' not in (workspace.output_folder / 'warnings.tsv').read_text(encoding='utf-8')
 
 
-def test_full_run_uhc_dive_missing_coordinates(workspace, monkeypatch):
-    # flagged, but UHC_long is blank: no coordinates at all, and one warning for the dive
-    write_dives_csv(workspace.folder, {'UHC_Flag': 'Y', 'UHC_lat': '21.3', 'UHC_long': ''})
+def test_full_run_uch_dive_missing_coordinates(workspace, monkeypatch):
+    # flagged, but UCH_long is blank: no coordinates at all, and one warning for the dive
+    write_dives_csv(workspace.folder, {'UCH_Flag': 'Y', 'UCH_lat': '21.3', 'UCH_long': ''})
     write_sequence_names(workspace.folder / 'sequences.csv', [DIVE_NAME])
     run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y', ''])
     assert output_coordinates(workspace.output_folder / 'full_run.tsv') == {('-999', '-999')}
     warnings = read_tsv(workspace.output_folder / 'warnings.tsv')
-    uhc_warnings = [row for row in warnings if 'UHC_Flag is set' in row[3]]
-    assert len(uhc_warnings) == 1
-    assert uhc_warnings[0][0] == DIVE_NAME
+    uch_warnings = [row for row in warnings if 'UCH_Flag is set' in row[3]]
+    assert len(uch_warnings) == 1
+    assert uch_warnings[0][0] == DIVE_NAME
 
 
 def test_full_run_missing_dive(workspace, monkeypatch):

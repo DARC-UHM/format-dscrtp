@@ -212,26 +212,26 @@ class TestFunctions:
         dive_info = [[], [''], ['', 'x'], ['Hercules 1121766', 'a']]
         assert find_dive_row(dive_name='Hercules 9999999', dive_info=dive_info) is None
 
-    @pytest.mark.parametrize('uhc_flag, expected', [
+    @pytest.mark.parametrize('uch_flag, expected', [
         ('Y', True),
         ('x', True),  # any value counts
         ('NA', False),  # how a blank cell in Dives.csv arrives
         ('', False),
-        (None, False),  # no UHC_Flag column in Dives.csv
+        (None, False),  # no UCH_Flag column in Dives.csv
     ])
-    def test_has_uhc_flag(self, uhc_flag, expected):
-        dive_info = {} if uhc_flag is None else {'UHC_Flag': uhc_flag}
-        assert has_uhc_flag(dive_info) == expected
+    def test_has_uch_flag(self, uch_flag, expected):
+        dive_info = {} if uch_flag is None else {'UCH_Flag': uch_flag}
+        assert has_uch_flag(dive_info) == expected
 
     @pytest.mark.parametrize('latitude, longitude, expected', [
         ('21.3', '-157.8', ('21.3', '-157.8')),
         ('NA', '-157.8', None),
         ('21.3', 'NA', None),
         ('', '', None),
-        (None, None, None),  # no UHC_lat/UHC_long columns in Dives.csv
+        (None, None, None),  # no UCH_lat/UCH_long columns in Dives.csv
     ])
-    def test_get_uhc_coordinates(self, latitude, longitude, expected):
-        dive_info = {'UHC_Flag': 'Y'}
+    def test_get_uch_coordinates(self, latitude, longitude, expected):
+        dive_info = {'UCH_Flag': 'Y'}
         if latitude is not None:
-            dive_info.update({'UHC_lat': latitude, 'UHC_long': longitude})
-        assert get_uhc_coordinates(dive_info) == expected
+            dive_info.update({'UCH_lat': latitude, 'UCH_long': longitude})
+        assert get_uch_coordinates(dive_info) == expected

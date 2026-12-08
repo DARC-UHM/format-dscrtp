@@ -113,25 +113,25 @@ def find_dive_row(dive_name: str, dive_info: list) -> Optional[list]:
     return next((row for row in dive_info if row and row[0] and (row[0] in dive_name or dive_name in row[0])), None)
 
 
-def has_uhc_flag(dive_info: Dict) -> bool:
+def has_uch_flag(dive_info: Dict) -> bool:
     """
-    Checks whether a dive in Dives.csv has the UHC_Flag.
+    Checks whether a dive in Dives.csv has the UCH_Flag.
 
     :param Dict dive_info: The dive's row from Dives.csv (blank cells are 'NA').
     :return bool: Whether the dive is flagged.
     """
-    return dive_info.get('UHC_Flag', NULL_VAL_STRING) not in ['', NULL_VAL_STRING]
+    return dive_info.get('UCH_Flag', NULL_VAL_STRING) not in ['', NULL_VAL_STRING]
 
 
-def get_uhc_coordinates(dive_info: Dict) -> Optional[tuple]:
+def get_uch_coordinates(dive_info: Dict) -> Optional[tuple]:
     """
-    Gets the coordinates to output for a dive flagged with UHC_Flag.
+    Gets the coordinates to output for a dive flagged with UCH_Flag.
 
     :param Dict dive_info: The dive's row from Dives.csv (blank cells are 'NA').
-    :return tuple: (UHC_lat, UHC_long) as written in Dives.csv, or None if either one is missing.
+    :return tuple: (UCH_lat, UCH_long) as written in Dives.csv, or None if either one is missing.
     """
-    latitude = dive_info.get('UHC_lat', NULL_VAL_STRING)
-    longitude = dive_info.get('UHC_long', NULL_VAL_STRING)
+    latitude = dive_info.get('UCH_lat', NULL_VAL_STRING)
+    longitude = dive_info.get('UCH_long', NULL_VAL_STRING)
     if latitude in ['', NULL_VAL_STRING] or longitude in ['', NULL_VAL_STRING]:
         return None
     return latitude, longitude

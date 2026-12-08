@@ -208,10 +208,10 @@ def process_dive(dive_name: str,
             f'{Color.YELLOW}No website found{Color.END} - Add to {Color.UNDERLINE}Dives.csv{Color.END}'
         ])
 
-    if has_uhc_flag(dive_dict) and get_uhc_coordinates(dive_dict) is None:
+    if has_uch_flag(dive_dict) and get_uch_coordinates(dive_dict) is None:
         warning_messages.append([
             dive_name, 'NA', 'NA',
-            f'{Color.RED}UHC_Flag is set but UHC_lat or UHC_long is missing, so no coordinates were output for this '
+            f'{Color.RED}UCH_Flag is set but UCH_lat or UCH_long is missing, so no coordinates were output for this '
             f'dive{Color.END} - Add them to {Color.UNDERLINE}Dives.csv{Color.END}'
         ])
 
