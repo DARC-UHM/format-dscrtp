@@ -35,7 +35,7 @@ _Requires Python ≥ 3.10_
 12. The script will run and output the formatted data as a tsv file. If there are any records to review, it also saves them to `warnings.tsv` in the output folder and asks whether to show them in the console (unless `show_warnings` is set in `config.ini`).
 
 Notes: 
-- Saved concepts are kept in `~/Library/Application Support/CTDProcess` on a Mac, `%LOCALAPPDATA%\CTDProcess` on Windows, and `~/.cache/CTDProcess` on Linux (or `$XDG_CACHE_HOME/CTDProcess` if that is set).
+- Saved concepts are kept in `~/Library/Application Support/CTDProcess` on a Mac, `%LOCALAPPDATA%\CTDProcess` on Windows, and `~/.cache/CTDProcess` on Linux (or `$XDG_CACHE_HOME/CTDProcess` if that is set). To delete them, run `python3 clear_concepts_cache.py`.
 - CTD and Nav data must be merged and linked before this script is run. This must be done locally at DARC by running the script `darc_merge_nav_ctd`
 
 ### Modifications and Updates
