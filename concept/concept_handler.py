@@ -1,5 +1,5 @@
 import sys
-import requests
+from util import network
 
 from typing import Dict
 
@@ -50,8 +50,8 @@ class ConceptHandler:
               (self.concept.concept_name, " ".join(self.concept.concept_words)), end='')
         sys.stdout.flush()
 
-        req = requests.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' +
-                           '%20'.join(self.concept.concept_words) + '?like=false&marine_only=true&offset=1')
+        req = network.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' +
+                          '%20'.join(self.concept.concept_words) + '?like=false&marine_only=true&offset=1')
         if req.status_code == 200:
             json_records = req.json()
             self.find_accepted_record(json_records, self.concept.concept_words)
@@ -71,7 +71,7 @@ class ConceptHandler:
                 print(f"\n{Color.BOLD}%-40s %-35s{Color.END}" %
                       ('', " ".join(self.concept.concept_add_words)), end='')
                 sys.stdout.flush()
-                req = requests.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' + '%20'.join(
+                req = network.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' + '%20'.join(
                         self.concept.concept_add_words) + '?like=false&marine_only=true&offset=1')
                 if req.status_code == 200:
                     json_records = req.json()
@@ -100,7 +100,7 @@ class ConceptHandler:
             concept2_flat_tree = {}
 
             # the first concept (eg Ptilella)
-            vars_tax_res = requests.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name.split("/")[0]}')
+            vars_tax_res = network.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name.split("/")[0]}')
             if vars_tax_res.status_code == 200:
                 # this get us to kingdom
                 vars_tree = vars_tax_res.json()['children'][0]['children'][0]['children'][0]['children'][0]
@@ -116,7 +116,7 @@ class ConceptHandler:
                 # if the second concept is 'n genus', just use the first concept
                 concept2_flat_tree = concept1_flat_tree
             else:
-                vars_tax_res = requests.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name.split("/")[1]}')
+                vars_tax_res = network.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name.split("/")[1]}')
                 if vars_tax_res.status_code == 200:
                     vars_tree = vars_tax_res.json()['children'][0]['children'][0]['children'][0]['children'][0]
                     while 'children' in vars_tree.keys():
@@ -137,7 +137,7 @@ class ConceptHandler:
                 print(f'Unable to find common parent for {self.concept.concept_name}')
 
         else:
-            vars_tax_res = requests.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name}')
+            vars_tax_res = network.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{temp_name}')
             if vars_tax_res.status_code == 200:
                 # this get us to kingdom
                 vars_tree = vars_tax_res.json()['children'][0]['children'][0]['children'][0]['children'][0]
@@ -174,7 +174,7 @@ class ConceptHandler:
             self.check_status(json_records[0])
         else:
             # there are multiple records - we need to ping vars for phylum and find the record that matches
-            vars_tax_res = requests.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{"%20".join(concept_words)}')
+            vars_tax_res = network.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/phylogeny/up/{"%20".join(concept_words)}')
             if vars_tax_res.status_code == 200:
                 # this get us to kingdom
                 vars_tree = vars_tax_res.json()['children'][0]['children'][0]['children'][0]['children'][0]
@@ -214,8 +214,8 @@ class ConceptHandler:
         def fetch_valid_name_record():
             print(f"{Color.BOLD}%-40s %-35s{Color.END}" % ('', json_record['valid_name']), end='')
             sys.stdout.flush()
-            req = requests.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' +
-                               json_record['valid_name'] + '?like=false&marine_only=true&offset=1')
+            req = network.get('https://www.marinespecies.org/rest/AphiaRecordsByName/' +
+                              json_record['valid_name'] + '?like=false&marine_only=true&offset=1')
             if req.status_code == 200:
                 json_records = req.json()
                 self.find_accepted_record(json_records, json_record['valid_name'].split(' '))
@@ -266,7 +266,7 @@ class ConceptHandler:
             return
 
         if self.concept.scientific_name != NULL_VAL_STRING:
-            req = requests.get(f'https://www.marinespecies.org/rest/AphiaClassificationByAphiaID/{self.concept.aphia_id}')
+            req = network.get(f'https://www.marinespecies.org/rest/AphiaClassificationByAphiaID/{self.concept.aphia_id}')
             if req.status_code == 200:
                 taxon_tree = req.json()
                 self.concept.flatten_taxa_tree(taxon_tree, self.concept.taxon_ranks)
@@ -283,7 +283,7 @@ class ConceptHandler:
         if self.concept.concept_name == 'eggs' or self.concept.concept_name == 'eggcase':
             return
         vern_names = NULL_VAL_STRING
-        req = requests.get(f'https://www.marinespecies.org/rest/AphiaVernacularsByAphiaID/{self.concept.aphia_id}')
+        req = network.get(f'https://www.marinespecies.org/rest/AphiaVernacularsByAphiaID/{self.concept.aphia_id}')
         if req.status_code == 200:
             for record in req.json():
                 if record['language_code'] == 'eng':
@@ -313,7 +313,7 @@ class ConceptHandler:
         if '/' in temp_name:
             temp_name = ' '.join(self.concept.concept_words)  # use the parent we got earlier
         nicknames = []
-        req = requests.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/concept/{temp_name.replace(" ", "%20")}')
+        req = network.get(f'http://hurlstor.soest.hawaii.edu:8083/v1/concept/{temp_name.replace(" ", "%20")}')
         if req.status_code == 200:
             json_obj = req.json()
             if self.concept.concept_name in json_obj['alternateNames']:

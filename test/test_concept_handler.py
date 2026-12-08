@@ -92,7 +92,7 @@ class TestConceptHandler:
         assert test_handler.found_worms_match is False
         assert test_handler.unaccepted_names == []
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_aphia_record_simple(self, mock_get):
         test_concept = Concept('Antipatharia')
         test_handler = ConceptHandler(test_concept)
@@ -114,14 +114,14 @@ class TestConceptHandler:
         assert test_concept2.scientific_name == 'Animalia'
         assert test_concept2.descriptors == ['eggs']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_aphia_record_no_match(self, mock_get):
         test_concept = Concept('NO_MATCH')
         test_handler = ConceptHandler(test_concept)
         test_handler.fetch_worms_aphia_record()
         assert test_handler.found_worms_match is False
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_aphia_record_extra_bits(self, mock_get):
         test_concept = Concept('Demospongiae encrusting')
         test_handler = ConceptHandler(test_concept)
@@ -131,31 +131,31 @@ class TestConceptHandler:
         assert test_concept.scientific_name == 'Demospongiae'
         assert test_concept.taxon_rank == 'Class'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_parent_simple(self, mock_get):
         test_concept = Concept('Demospongiae cf')
         ConceptHandler(test_concept)
         assert test_concept.concept_words == ['Porifera']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_parent_simple_fail(self, mock_get):
         test_concept = Concept('NO_MATCH cf')
         ConceptHandler(test_concept)
         assert test_concept.concept_words == ['NA']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_parent_slash_name(self, mock_get):
         test_concept = Concept('Ptilella/Pennatula')
         ConceptHandler(test_concept)
         assert test_concept.concept_words == ['Pennatulidae']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_parent_slash_name_fail(self, mock_get):
         test_concept = Concept('NO_MATCH/Pennatula')
         ConceptHandler(test_concept)
         assert test_concept.concept_words == ['NEED_PARENT']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_accepted_record(self, mock_get):
         # multiple records (we already check single record in test_fetch_worms_aphia_record)
         test_concept = Concept('Stolonifera')
@@ -166,7 +166,7 @@ class TestConceptHandler:
         assert test_concept.scientific_name == 'Malacalcyonacea'
         assert test_concept.taxon_rank == 'Order'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_find_accepted_record_no_match(self, mock_get):
         test_concept = Concept('Stolonifera')
         test_handler = ConceptHandler(test_concept)
@@ -176,7 +176,7 @@ class TestConceptHandler:
         assert test_concept.scientific_name == 'Malacalcyonacea'
         assert test_concept.taxon_rank == 'Order'
 
-    @patch('concept.concept_handler.requests.get')
+    @patch('util.network.get')
     def test_find_accepted_record_no_phylum_in_vars_tree(self, mock_get):
         # the VARS tree stops above phylum rank: the phylum search should give up instead of crashing
         mock_get.return_value.status_code = 200
@@ -191,7 +191,7 @@ class TestConceptHandler:
         assert test_handler.phylum == ''
         assert test_handler.found_worms_match is False
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_check_status_unaccepted_valid_name_with_multiple_records(self, mock_get):
         # WoRMS has several records for the valid name, so its phylum is looked up in VARS by that name
         test_handler = ConceptHandler(Concept('test'))
@@ -214,7 +214,7 @@ class TestConceptHandler:
         assert test_handler.concept.scientific_name == 'hehe'
         assert test_handler.concept.taxon_rank == 'sgt'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_check_status_unaccepted(self, mock_get):
         test_handler = ConceptHandler(Concept('test'))
         test_handler.check_status({
@@ -226,7 +226,7 @@ class TestConceptHandler:
         assert test_handler.concept.scientific_name == 'Demospongiae'
         assert test_handler.concept.taxon_rank == 'Class'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_check_status_other_same_valid_name(self, mock_get):
         test_handler = ConceptHandler(Concept('Demospongiae'))
         test_handler.check_status({
@@ -242,7 +242,7 @@ class TestConceptHandler:
         assert test_handler.concept.scientific_name == 'Demospongiae'
         assert test_handler.concept.taxon_rank == 'Class'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_check_status_other_different_valid_name(self, mock_get):
         test_handler = ConceptHandler(Concept('test'))
         test_handler.check_status({
@@ -254,7 +254,7 @@ class TestConceptHandler:
         assert test_handler.concept.scientific_name == 'Demospongiae'
         assert test_handler.concept.taxon_rank == 'Class'
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_taxon_tree(self, mock_get):
         test_concept = Concept('Demospongiae')
         test_handler = ConceptHandler(test_concept)
@@ -271,7 +271,7 @@ class TestConceptHandler:
         test_handler.fetch_worms_taxon_tree()
         assert test_concept.taxon_ranks == {'Kingdom': 'Animalia'}
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_taxon_tree_no_match(self, mock_get):
         test_concept = Concept('nah')
         test_handler = ConceptHandler(test_concept)
@@ -280,7 +280,7 @@ class TestConceptHandler:
         test_handler.fetch_worms_vernaculars()
         assert test_concept.taxon_ranks == {}
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_vernaculars(self, mock_get):
         test_concept = Concept('Demospongiae')
         test_handler = ConceptHandler(test_concept)
@@ -295,7 +295,7 @@ class TestConceptHandler:
         test_handler.fetch_vars_synonyms(warning_messages=[])
         assert test_concept.vernacular_names == NULL_VAL_STRING
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_vernaculars_no_eng(self, mock_get):
         test_concept = Concept('Ophidiiformes')
         test_handler = ConceptHandler(test_concept)
@@ -304,7 +304,7 @@ class TestConceptHandler:
         test_handler.fetch_worms_vernaculars()
         assert test_concept.vernacular_names == NULL_VAL_STRING
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_worms_vernaculars_none(self, mock_get):
         test_concept = Concept('nope')
         test_handler = ConceptHandler(test_concept)
@@ -312,14 +312,14 @@ class TestConceptHandler:
         test_handler.fetch_worms_vernaculars()
         assert test_concept.vernacular_names == NULL_VAL_STRING
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_vars_synonyms_simple(self, mock_get):
         test_concept = Concept('Actinopterygii')
         test_handler = ConceptHandler(test_concept)
         test_handler.fetch_vars_synonyms(warning_messages=[])
         assert test_concept.synonyms == ['Actinopteri']
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_vars_synonyms_complex(self, mock_get):
         warnings = []
         test_concept = Concept('Plexauridae yellow')
@@ -335,7 +335,7 @@ class TestConceptHandler:
         test_handler.fetch_vars_synonyms(warning_messages=[])
         assert test_concept.synonyms == []
 
-    @patch('concept.concept_handler.requests.get', side_effect=mocked_requests_get)
+    @patch('util.network.get', side_effect=mocked_requests_get)
     def test_fetch_vars_synonyms_none(self, mock_get):
         test_concept = Concept('Demospongiae')
         test_handler = ConceptHandler(test_concept)
