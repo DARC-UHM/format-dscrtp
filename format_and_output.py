@@ -232,6 +232,9 @@ def process_dive(dive_name: str,
 
     # iterate through all annotations for the dive and fill out the fields required by DSCRTP
     for annotation in report_json['annotations']:
+        if annotation.get('group') == 'Challenger 150':
+            # this group of annotations won’t be used for any data exports
+            continue
         if options.output_type == 'r':  # only output regular annotations
             if annotation.get('group') == 'localization':
                 continue  # skip annotations in the 'localization' group
