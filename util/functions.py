@@ -164,6 +164,10 @@ def convert_username_to_name(vars_username: str) -> str:
         return 'Culp, Jane'
     if vars_username == 'hcarlson':
         return 'Carlson, Harold'
+    if vars_username == 'Bachtelt':
+        return 'Bachtel, Tiffany'
+    if vars_username == 'lwalling':
+        return 'Walling, Lauren'
     for i in range(1, len(vars_username)):
         if vars_username[i].isupper():
             return vars_username[i:] + ', ' + vars_username[0:i]
