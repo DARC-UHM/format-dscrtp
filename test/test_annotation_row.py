@@ -1,7 +1,7 @@
 from annotation.annotation_row import AnnotationRow
 from annotation.timestamp_processor import TimestampProcessor
 from test.data_for_tests import annotations, dive_dict, concepts
-from util.constants import HEADERS, NULL_VAL_STRING, NULL_VAL_INT
+from util.constants import HEADERS, NULL_VAL_STRING, NULL_VAL_INT, UCH_LOCATION_MESSAGE
 
 
 class TestAnnotationRow:
@@ -81,6 +81,7 @@ class TestAnnotationRow:
         test_row.set_ancillary_data(dive_info=uch_dive, warning_messages=warnings)
         assert test_row.columns['Latitude'] == '21.3'
         assert test_row.columns['Longitude'] == '-157.8'
+        assert test_row.columns['LocationComments'] == UCH_LOCATION_MESSAGE
         assert warnings == []
 
     def test_set_ancillary_data_uch_flag_blank(self):
@@ -90,6 +91,7 @@ class TestAnnotationRow:
         test_row.set_ancillary_data(dive_info=blank_uch, warning_messages=[])
         assert test_row.columns['Latitude'] == round(38.793148973388, 8)
         assert test_row.columns['Longitude'] == round(-72.992393976812, 8)
+        assert test_row.columns['LocationComments'] == NULL_VAL_STRING
 
     def test_set_ancillary_data_uch_coordinates_missing(self):
         # a flagged dive must never fall back to the exact coordinates

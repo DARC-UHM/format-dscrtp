@@ -21,7 +21,7 @@ import requests
 import config
 import format_and_output
 from test.data_for_tests import annotations, concepts, dive_dict
-from util.constants import NULL_VAL_INT, NULL_VAL_STRING
+from util.constants import NULL_VAL_INT, NULL_VAL_STRING, UCH_LOCATION_MESSAGE
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPECTED_FOLDER = os.path.join(REPO_ROOT, 'test', 'full_run')
@@ -226,6 +226,12 @@ def test_full_run_uch_dive(workspace, monkeypatch):
     run_script(monkeypatch, ['full_run', str(workspace.output_folder), 'sequences.csv', 'n', 'r', 'y', ''])
     # records with no ancillary data at all have no coordinates (-999), as in any dive
     assert output_coordinates(workspace.output_folder / 'full_run.tsv') == {('21.3', '-157.8'), ('-999', '-999')}
+    # the records given the dive's coordinates say why; the ones with no ancillary data don't
+    rows = read_tsv(workspace.output_folder / 'full_run.tsv')
+    latitude, comments = rows[0].index('Latitude'), rows[0].index('LocationComments')
+    assert {(row[latitude], row[comments]) for row in rows[1:]} == {
+        ('21.3', UCH_LOCATION_MESSAGE), ('-999', NULL_VAL_STRING)
+    }
     assert 'UCH_Flag' not in (workspace.output_folder / 'warnings.tsv').read_text(encoding='utf-8')
 
 

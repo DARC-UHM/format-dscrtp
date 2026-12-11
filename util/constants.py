@@ -192,3 +192,8 @@ SUFFIXES_MAN = ['art', 'cem', 'fib', 'met', 'tra', 'ord', 'made', 'wre', 'pla']
 
 ALL_AFFIXES = SUFFIXES + SUFFIXES_FORMS + PREFIXES + SUFFIXES_DEAD + SUFFIXES_MAN
 ALL_AFFIXES.sort(key=len, reverse=True)
+
+UCH_LOCATION_MESSAGE = ("Location data for annotations collected on archaeological sites are generalized to "
+                        "protect against the risk of harm to the sites and are guided by federal legislation "
+                        "regarding heritage preservation responsibilities specified in the Sunken Military Craft "
+                        "Act and the National Historic Preservation Act of 1966 (36 CFR § 800.5).")
